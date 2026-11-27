@@ -254,15 +254,16 @@ const styles = StyleSheet.create({
 
 const PROTEINES = [
   { food: '100 g de seitan', g: 25 },
+  { food: '100 g de pâtes de lentilles (poids sec)', g: 24 },
   { food: '100 g de tempeh', g: 19 },
-  { food: '1 assiette de lentilles cuites (200 g)', g: 18 },
-  { food: '1 pot de skyr (150 g)', g: 15 },
+  { food: '30 g de protéines de soja texturées (sèches)', g: 15 },
+  { food: '1 assiette de lentilles ou pois chiches cuits (200 g)', g: 17 },
   { food: '100 g de tofu ferme', g: 14 },
   { food: '2 œufs', g: 13 },
   { food: '100 g d’edamame', g: 11 },
-  { food: '30 g d’emmental ou de comté', g: 8 },
-  { food: '1 verre de lait ou boisson soja (250 ml)', g: 8 },
+  { food: '1 verre de boisson soja (250 ml)', g: 8 },
   { food: '1 cuillère de beurre de cacahuète (30 g)', g: 7 },
+  { food: '1 yaourt au soja nature (125 g)', g: 5 },
 ];
 
 function Body({ theme, kg, onKg }: { theme: Theme; kg: number; onKg: (v: number) => void }) {
@@ -282,7 +283,7 @@ function Body({ theme, kg, onKg }: { theme: Theme; kg: number; onKg: (v: number)
         <Muted theme={theme} style={{ marginTop: 8 }}>
           1,6 g par kg : au-delà, le gain de muscle ne progresse quasiment plus. Pas besoin de compter au gramme, vise une portion de protéines à chaque repas.
         </Muted>
-        <Text style={{ color: theme.muted, fontWeight: '800', fontSize: 12, letterSpacing: 1, marginTop: 14, marginBottom: 4 }}>REPÈRES VÉGÉTARIENS (VALEURS APPROXIMATIVES)</Text>
+        <Text style={{ color: theme.muted, fontWeight: '800', fontSize: 12, letterSpacing: 1, marginTop: 14, marginBottom: 4 }}>REPÈRES VÉGÉ (VALEURS APPROXIMATIVES)</Text>
         {PROTEINES.map((p) => (
           <View key={p.food} style={styles.recRow}>
             <Text style={{ color: theme.ink, flex: 1 }}>{p.food}</Text>
@@ -291,11 +292,12 @@ function Body({ theme, kg, onKg }: { theme: Theme; kg: number; onKg: (v: number)
         ))}
       </Card>
       <Card theme={theme}>
-        <H theme={theme} size={18}>Mince, actif et végétarien</H>
+        <H theme={theme} size={18}>Mince, actif et végé</H>
         {[
           'Mange à ta faim, et un peu plus les jours de séance : manquer d’énergie freine les progrès et la récup.',
-          'Une collation avec des protéines si les repas sont espacés : skyr, œufs, edamame, poignée de cacahuètes.',
-          'Végétarien : varie les sources dans la journée (légumineuses, céréales, soja, œufs, laitages). Pas besoin de les combiner au même repas.',
+          'Une collation avec des protéines si les repas sont espacés : edamame, œuf dur, yaourt soja, poignée de cacahuètes.',
+          'Varie les sources dans la journée : légumineuses, soja, céréales, œufs. Pas besoin de les combiner au même repas. Le soja et le seitan sont les plus efficaces.',
+          'Mange surtout végétal : vérifie ta vitamine B12 avec ton médecin. Un complément est en général recommandé.',
           'Bois régulièrement, surtout les jours de course.',
         ].map((t, i) => (
           <Text key={i} style={{ color: theme.ink, fontSize: 15, lineHeight: 21, marginTop: 8 }}>
