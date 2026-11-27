@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { addDays } from './dates';
-import { computeStreak, computeSummary, levelInfo, miniOfDay, nextRun, nextSession, targetFor, xpForLevel } from './logic';
-import { SESSIONS } from './program';
+import { computeStreak, computeSummary, levelInfo, miniOfDay, neighbours, nextRun, nextSession, targetFor, xpForLevel } from './logic';
+import { effectiveBlocks, RUN_LOOP_FROM, RUN_STEPS, SESSIONS } from './program';
 import { DEFAULT_SETTINGS, EMPTY_STATE, type Activity, type AppState } from './storage';
 
 let n = 0;
@@ -19,8 +19,9 @@ const mini = (date: string, amount = 10, exerciseId = 'pompes'): Activity => ({ 
 const muscu = (date: string, sessionId: string, sets: { exerciseId: string; values: number[]; weight?: number }[]): Activity => ({
   id: `s${id++}`, type: 'muscu', date, at: at(date), sessionId, sets,
 });
-const run = (date: string, minutes: number, km: number, kind: 'facile' | 'fun' | 'chrono' = 'facile'): Activity => ({
-  id: `r${id++}`, type: 'course', date, at: at(date), kind, minutes, km, feel: 2,
+const run = (date: string, minutes: number, km: number, extra: { pain?: number; feel?: 1 | 2 | 3; libre?: boolean } = {}): Activity => ({
+  id: `r${id++}`, type: 'course', date, at: at(date), kind: extra.libre ? 'libre' : 'facile', planStep: extra.libre ? undefined : 0,
+  minutes, km, feel: extra.feel ?? 2, pain: extra.pain ?? 0,
 });
 const st = (activities: Activity[]): AppState => ({ ...EMPTY_STATE, activities });
 
@@ -99,14 +100,43 @@ test('mini du jour stable et relançable', () => {
   assert.ok(big.amount <= a.def.amount * 2 + 5);
 });
 
-test('course : alterne facile et fun, +10 % max', () => {
-  const s0 = nextRun([], D0);
-  assert.equal(s0.workout.kind, 'facile');
-  assert.equal(s0.workout.minutes, 33);
-  const s1 = nextRun([run(D0, 35, 5)], addDays(D0, 2));
-  assert.equal(s1.workout.kind, 'fun');
-  const s2 = nextRun([run(D0, 35, 5), run(addDays(D0, 2), 33, 5, 'fun')], addDays(D0, 4));
-  assert.equal(s2.workout.minutes, 38);
+test('plan course : avance, répète, recule', () => {
+  assert.equal(nextRun([], D0).index, 0);
+  assert.equal(nextRun([run(D0, 30, 4.5)], addDays(D0, 2)).index, 1);
+  // douleur 3-4 : même étape
+  const r2 = nextRun([run(D0, 30, 4.5), run(addDays(D0, 2), 33, 5, { pain: 4 })], addDays(D0, 4));
+  assert.equal(r2.index, 1);
+  assert.ok(r2.note);
+  // douleur forte : recule + pause
+  const r3 = nextRun([run(D0, 30, 4.5), run(addDays(D0, 2), 33, 5, { pain: 6 })], addDays(D0, 3));
+  assert.equal(r3.index, 0);
+  assert.ok(r3.pause);
+  // sortie libre : ne bouge pas
+  assert.equal(nextRun([run(D0, 20, 3, { libre: true })], addDays(D0, 1)).index, 0);
+  // pause de 3 semaines : recule de 2
+  const four = [0, 2, 4, 6].map((d) => run(addDays(D0, d), 30, 4.5));
+  assert.equal(nextRun(four, addDays(D0, 6 + 21)).index, 2);
+});
+
+test('plan course : boucle après la fin, +10 % max', () => {
+  const many = Array.from({ length: RUN_STEPS.length + 1 }, (_, i) => run(addDays(D0, i * 2), 40, 6));
+  assert.equal(nextRun(many, addDays(D0, RUN_STEPS.length * 2 + 2)).index, RUN_LOOP_FROM + 1);
+  const short = nextRun([run(D0, 20, 3, { libre: true })], addDays(D0, 2));
+  assert.equal(short.minutes, 22);
+});
+
+test('phases et express', () => {
+  const A = SESSIONS[0];
+  assert.equal(effectiveBlocks(A, 0, false)[0].sets, 2);
+  assert.equal(effectiveBlocks(A, 10, false)[0].sets, 3);
+  assert.equal(effectiveBlocks(A, 30, false)[0].sets, 4);
+  assert.equal(effectiveBlocks(A, 30, true)[0].sets, 2);
+});
+
+test('échelles de variantes', () => {
+  assert.deepEqual(neighbours('pompes'), { harder: 'pompes_tempo', easier: 'pompes_inclinees' });
+  const t = targetFor(SESSIONS[0].blocks[1], [], { ...DEFAULT_SETTINGS, variants: { pompes: 'pompes_declinees' } });
+  assert.equal(t.last, null);
 });
 
 test('records course', () => {

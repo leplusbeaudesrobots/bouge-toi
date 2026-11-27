@@ -20,7 +20,17 @@ interface Base {
 export type Activity =
   | (Base & { type: 'mini'; exerciseId: string; amount: number })
   | (Base & { type: 'muscu'; sessionId: string; sets: SetLog[] })
-  | (Base & { type: 'course'; kind: RunKind; workoutId?: string; minutes: number; km: number; feel: 1 | 2 | 3 })
+  | (Base & {
+      type: 'course';
+      kind: RunKind;
+      /** index de l'étape du plan suivie (absent = sortie libre) */
+      planStep?: number;
+      minutes: number;
+      km: number;
+      feel: 1 | 2 | 3;
+      /** douleur pendant ou après, 0 à 10 */
+      pain?: number;
+    })
   | (Base & { type: 'natation'; minutes: number; meters: number });
 
 export interface Settings {
@@ -30,11 +40,14 @@ export interface Settings {
   dumbbellKg: number;
   kettlebellKg: number | null;
   pauseEau: boolean;
+  /** échelle de variantes -> exercice choisi */
+  variants: Record<string, string>;
 }
 
 export interface Draft {
   sessionId: string;
   startedAt: string;
+  express?: boolean;
   sets: SetLog[];
 }
 
@@ -55,6 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dumbbellKg: 6,
   kettlebellKg: null,
   pauseEau: true,
+  variants: {},
 };
 
 export const EMPTY_STATE: AppState = { activities: [], settings: DEFAULT_SETTINGS, rerolls: {}, draft: null };

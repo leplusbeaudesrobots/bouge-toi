@@ -8,13 +8,14 @@ import { Btn, Confetti, tap } from './src/components/ui';
 import { dayKey } from './src/dates';
 import { computeSummary, type ActivityResult } from './src/logic';
 import { bravo } from './src/messages';
+import { commit as propagate } from './src/actions';
 import { clearDelivered, ensurePermission, rescheduleAll, setupNotifications } from './src/notifications';
 import { ProgressScreen } from './src/screens/Progress';
 import { RunScreen } from './src/screens/Run';
 import { SettingsSheet } from './src/screens/Settings';
 import { TodayScreen } from './src/screens/Today';
 import { WorkoutScreen } from './src/screens/Workout';
-import { EMPTY_STATE, loadState, newId, saveState, type Activity, type AppState } from './src/storage';
+import { EMPTY_STATE, loadState, newId, type Activity, type AppState } from './src/storage';
 import { useTheme } from './src/theme';
 
 Notifications.setNotificationHandler({
@@ -60,12 +61,19 @@ function Root() {
       setLoaded(true);
       await setupNotifications().catch(() => {});
       await ensurePermission().catch(() => false);
-      await rescheduleAll(s).catch(() => {});
+      await propagate(s).catch(() => s);
     })();
     const sub = RNAppState.addEventListener('change', (st) => {
       if (st === 'active') {
         setToday(dayKey());
-        rescheduleAll(stateRef.current).catch(() => {});
+        // le widget a pu valider un mini pendant que l'app dormait
+        loadState()
+          .then((s) => {
+            stateRef.current = s;
+            setState(s);
+            return rescheduleAll(s);
+          })
+          .catch(() => {});
       }
     });
     return () => sub.remove();
@@ -74,8 +82,7 @@ function Root() {
   const commit = useCallback((next: AppState) => {
     stateRef.current = next;
     setState(next);
-    saveState(next).catch(() => {});
-    rescheduleAll(next).catch(() => {});
+    propagate(next).catch(() => next);
   }, []);
 
   const update = useCallback((fn: (s: AppState) => AppState) => commit(fn(stateRef.current)), [commit]);
@@ -149,7 +156,7 @@ function Root() {
         })}
       </SafeAreaView>
 
-      <SettingsSheet theme={theme} open={settingsOpen} settings={state.settings} onClose={() => setSettingsOpen(false)} onUpdate={update} />
+      <SettingsSheet theme={theme} state={state} open={settingsOpen} settings={state.settings} onClose={() => setSettingsOpen(false)} onUpdate={update} />
 
       <Modal visible={celebration !== null} transparent animationType="fade" onRequestClose={() => setCelebration(null)}>
         <View style={styles.overlay}>

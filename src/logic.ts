@@ -2,13 +2,17 @@ import { addDays, daysBetween, weekStart } from './dates';
 import {
   blockExercise,
   EXERCISES,
+  LADDERS,
+  ladderOf,
   MINIS,
-  RUN_CHRONO,
-  RUN_FUN,
+  RUN_LOOP_FROM,
+  RUN_PLAN,
+  RUN_STEPS,
   SESSIONS,
   type Block,
   type MiniDef,
-  type RunWorkout,
+  type RunBloc,
+  type RunStep,
   type SessionTemplate,
 } from './program';
 import type { Activity, AppState, SetLog, Settings } from './storage';
@@ -168,6 +172,7 @@ export interface Counters {
   longestRun: number;
   hour: number;
   gapBefore: number;
+  planIndex: number;
 }
 
 export interface Badge {
@@ -190,6 +195,8 @@ export const BADGES: Badge[] = [
   { id: 'run10', emoji: '🦌', name: 'Cerf urbain', hint: '10 courses', test: (c) => c.runs >= 10 },
   { id: '5k', emoji: '5️⃣', name: 'Cinq bornes', hint: 'Une course de 5 km ou plus', test: (c) => c.longestRun >= 5 },
   { id: '8k', emoji: '🎱', name: 'Huit bornes', hint: 'Une course de 8 km ou plus', test: (c) => c.longestRun >= 8 },
+  { id: 'bloc1', emoji: '🧱', name: 'Fondations posées', hint: 'Finir le bloc 1 du plan course', test: (c) => c.planIndex >= 8 },
+  { id: 'bloc2', emoji: '🏗️', name: 'Coureur construit', hint: 'Finir le bloc 2 du plan course', test: (c) => c.planIndex >= 17 },
   { id: 'km42', emoji: '🗺️', name: 'Marathon en kit', hint: '42 km cumulés', test: (c) => c.km >= 42 },
   { id: 'km100', emoji: '🌍', name: 'Tour de Bretagne', hint: '100 km cumulés', test: (c) => c.km >= 100 },
   { id: 'pompes100', emoji: '💯', name: 'Cent pompes', hint: '100 pompes au total', test: (c) => c.pompes >= 100 },
@@ -269,8 +276,9 @@ export function computeSummary(state: AppState, today: string): Summary {
   const minisPerDay: Record<string, number> = {};
   const c: Counters = {
     minis: 0, muscu: 0, runs: 0, swims: 0, km: 0, pompes: 0, records: 0, weeksOk: 0,
-    sessionsDone: new Set(), streak: 0, level: 1, kettlebell: false, longestRun: 0, hour: 12, gapBefore: 0,
+    sessionsDone: new Set(), streak: 0, level: 1, kettlebell: false, longestRun: 0, hour: 12, gapBefore: 0, planIndex: 0,
   };
+  let lastRunDate: string | null = null;
   let xp = 0;
   let lastDay: string | null = null;
 
@@ -331,6 +339,8 @@ export function computeSummary(state: AppState, today: string): Summary {
         touch(s.exerciseId, s.values[bestI], s.weight, hits);
       }
     } else if (a.type === 'course') {
+      c.planIndex = advancePlan(c.planIndex, a, lastRunDate).index;
+      lastRunDate = a.date;
       c.runs++;
       c.km += a.km;
       c.longestRun = Math.max(c.longestRun, a.km);
@@ -455,7 +465,7 @@ export function lastLogFor(activities: Activity[], exerciseId: string): SetLog |
 
 /** Double progression : +1 rep par série jusqu'au haut de la fourchette, puis on monte la charge ou la variante. */
 export function targetFor(block: Block, activities: Activity[], settings: Settings): Target {
-  const ex = blockExercise(block, settings.kettlebellKg !== null);
+  const ex = blockExercise(block, settings.kettlebellKg !== null, settings.variants);
   const defaultWeight =
     ex.load === 'dumbbells' ? settings.dumbbellKg : ex.load === 'kettlebell' ? settings.kettlebellKg ?? undefined : undefined;
   const last = lastLogFor(activities, ex.id);
@@ -463,13 +473,22 @@ export function targetFor(block: Block, activities: Activity[], settings: Settin
     return { values: Array(block.sets).fill(block.min), weight: defaultWeight, last: null, levelUp: false };
   }
   const step = ex.kind === 'hold' ? 5 : 1;
-  const levelUp = last.values.length >= block.sets && last.values.every((v) => v >= block.max);
+  const levelUp = last.values.length >= Math.min(2, block.sets) && last.values.every((v) => v >= block.max);
   const values = Array.from({ length: block.sets }, (_, i) => {
     const prev = last.values[i] ?? last.values[last.values.length - 1] ?? block.min;
     if (levelUp) return block.max;
     return Math.min(block.max, Math.max(block.min, prev + step));
   });
   return { values, weight: last.weight ?? defaultWeight, last, levelUp };
+}
+
+/** Variante suivante et précédente dans l'échelle d'un exercice. */
+export function neighbours(exerciseId: string): { harder: string | null; easier: string | null } {
+  const l = ladderOf(exerciseId);
+  if (!l) return { harder: null, easier: null };
+  const ids = LADDERS[l];
+  const i = ids.indexOf(exerciseId);
+  return { harder: ids[i + 1] ?? null, easier: i > 0 ? ids[i - 1] : null };
 }
 
 export interface MiniPick {
@@ -495,38 +514,86 @@ export function miniOfDay(today: string, rerolls: number, minisDone: number): Mi
   return { def, amount: Math.round(raw / step) * step };
 }
 
-export interface RunSuggestion {
-  workout: RunWorkout;
-  target: string;
-  why: string;
+// ---------- Plan course adaptatif ----------
+
+type RunActivity = Extract<Activity, { type: 'course' }>;
+
+export interface PlanMove {
+  index: number;
+  note: string | null;
 }
 
-/** Alterne facile et fun. Durée facile : +3 min max, jamais plus de 10 % au-dessus de ta plus longue sortie récente. */
+/**
+ * Fait avancer le plan après une sortie.
+ * - longue pause : on recule (2 étapes après 2 semaines, 4 après 4 semaines)
+ * - douleur 5+ : on recule d'une étape ; 3-4 : on refait la même
+ * - footing vécu comme très dur : on refait la même
+ * - sortie libre : le plan ne bouge pas
+ */
+export function advancePlan(index: number, run: RunActivity, prevRunDate: string | null): PlanMove {
+  let i = index;
+  let note: string | null = null;
+  if (prevRunDate) {
+    const gap = daysBetween(prevRunDate, run.date);
+    if (gap > 28) i = Math.max(0, i - 4);
+    else if (gap > 14) i = Math.max(0, i - 2);
+  }
+  if (run.planStep === undefined) return { index: i, note };
+  const pain = run.pain ?? 0;
+  const step = RUN_STEPS[i]?.step;
+  if (pain >= 5) {
+    i = Math.max(0, i - 1);
+    note = 'Douleur forte la dernière fois : on recule d’une étape.';
+  } else if (pain >= 3) {
+    note = 'Petite douleur la dernière fois : même étape, encore plus doux.';
+  } else if (run.feel === 1 && step?.kind === 'facile') {
+    note = 'Le dernier footing était très dur : on le refait, plus lentement.';
+  } else {
+    i = i + 1 >= RUN_STEPS.length ? RUN_LOOP_FROM : i + 1;
+  }
+  return { index: i, note };
+}
+
+export interface RunSuggestion {
+  index: number;
+  bloc: RunBloc;
+  blocIndex: number;
+  step: RunStep;
+  /** durée ajustée (jamais +10 % au-dessus de ta plus longue sortie récente) */
+  minutes: number;
+  note: string | null;
+  /** pause conseillée après une douleur forte */
+  pause: { days: number } | null;
+}
+
 export function nextRun(activities: Activity[], today: string): RunSuggestion {
-  const runs = sortActivities(activities).filter((a) => a.type === 'course');
+  const runs = sortActivities(activities).filter((a): a is RunActivity => a.type === 'course' && a.date <= today);
+  let index = 0;
+  let note: string | null = null;
+  let prev: string | null = null;
+  for (const r of runs) {
+    const m = advancePlan(index, r, prev);
+    index = m.index;
+    note = r.planStep === undefined ? note : m.note;
+    prev = r.date;
+  }
   const last = runs[runs.length - 1];
-  const recent = runs.filter((r) => r.type === 'course' && daysBetween(r.date, today) <= 42);
-  const longest = Math.max(30, ...recent.map((r) => (r.type === 'course' ? r.minutes : 0)));
-  const easyTarget = Math.min(60, longest + 3, Math.round(longest * 1.1));
-
-  const lastChrono = [...runs].reverse().find((r) => r.type === 'course' && r.kind === 'chrono');
-  const chronoDue =
-    runs.length >= 4 && (!lastChrono || daysBetween(lastChrono.date, today) >= 28) && last?.type === 'course' && last.kind === 'facile';
-  if (chronoDue) {
-    return { workout: RUN_CHRONO, target: '5 km au mieux', why: 'Un défi chrono toutes les 4 semaines pour voir le chemin parcouru.' };
+  if (last) {
+    const gap = daysBetween(last.date, today);
+    if (gap > 28) {
+      index = Math.max(0, index - 4);
+      note = `${gap} jours sans courir : on reprend 4 étapes en arrière, sans pression.`;
+    } else if (gap > 14) {
+      index = Math.max(0, index - 2);
+      note = `${gap} jours sans courir : on reprend 2 étapes en arrière.`;
+    }
   }
-
-  if (!last || (last.type === 'course' && last.kind !== 'facile')) {
-    return {
-      workout: {
-        id: 'facile', kind: 'facile', name: 'Footing tranquille', emoji: '🌿', minutes: easyTarget,
-        steps: [`${easyTarget} min à une allure où tu peux parler`, 'Si tu es essoufflé, ralentis : c’est le but'],
-      },
-      target: `${easyTarget} min`,
-      why: 'La plupart des sorties doivent être faciles : c’est ce qui construit l’endurance sans te cramer.',
-    };
-  }
-  const funCount = runs.filter((r) => r.type === 'course' && r.kind === 'fun').length;
-  const w = RUN_FUN[funCount % RUN_FUN.length];
-  return { workout: w, target: `${w.minutes} min`, why: 'Une sortie avec du rythme par semaine, pas plus.' };
+  const entry = RUN_STEPS[index];
+  const blocIndex = RUN_PLAN.indexOf(entry.bloc);
+  const recent = runs.filter((r) => daysBetween(r.date, today) <= 42);
+  const longest = recent.length ? Math.max(...recent.map((r) => r.minutes)) : 0;
+  const cap = longest ? Math.max(20, Math.round(longest * 1.1)) : entry.step.minutes;
+  const minutes = entry.step.kind === 'facile' ? Math.min(entry.step.minutes, cap) : entry.step.minutes;
+  const pause = last && (last.pain ?? 0) >= 5 && daysBetween(last.date, today) < 4 ? { days: 4 - daysBetween(last.date, today) } : null;
+  return { index, bloc: entry.bloc, blocIndex, step: entry.step, minutes, note, pause };
 }

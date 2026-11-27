@@ -1,7 +1,8 @@
-import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Btn, H, Muted, Stepper } from '../components/ui';
-import type { AppState, Settings } from '../storage';
+import { DEFAULT_SETTINGS, type AppState, type Settings } from '../storage';
+import { pinWidget } from '../widgetSync';
 import type { Theme } from '../theme';
 
 interface Props {
@@ -12,7 +13,34 @@ interface Props {
   onUpdate: (fn: (s: AppState) => AppState) => void;
 }
 
-export function SettingsSheet({ theme, open, settings, onClose, onUpdate }: Props) {
+export function SettingsSheet({ theme, open, settings, onClose, onUpdate, state }: Props & { state: AppState }) {
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState('');
+
+  const doExport = () =>
+    Share.share({ title: 'Sauvegarde Bouge-toi', message: JSON.stringify({ app: 'bouge-toi', v: 1, activities: state.activities, settings: state.settings }) }).catch(() => {});
+
+  const doImport = () => {
+    try {
+      const data = JSON.parse(importText.trim());
+      if (data?.app !== 'bouge-toi' || !Array.isArray(data.activities)) throw new Error('format');
+      Alert.alert('Restaurer ?', `${data.activities.length} activités vont remplacer ton historique actuel.`, [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Restaurer',
+          style: 'destructive',
+          onPress: () => {
+            onUpdate((s) => ({ ...s, activities: data.activities, settings: { ...DEFAULT_SETTINGS, ...(data.settings ?? {}) }, draft: null }));
+            setImportOpen(false);
+            setImportText('');
+          },
+        },
+      ]);
+    } catch {
+      Alert.alert('Oups', 'Ce texte ne ressemble pas à une sauvegarde Bouge-toi. Colle le message complet.');
+    }
+  };
+
   const set = (patch: Partial<Settings>) => onUpdate((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
   const { reminder } = settings;
   const minutes = reminder.hour * 60 + reminder.minute;
@@ -56,6 +84,29 @@ export function SettingsSheet({ theme, open, settings, onClose, onUpdate }: Prop
             'Pause eau',
             'Piercing ou tatouage en cicatrisation : la natation se met en veille. Attends le feu vert de ton pierceur ou tatoueur.',
             <Switch value={settings.pauseEau} onValueChange={(v) => set({ pauseEau: v })} />,
+          )}
+          {Platform.OS === 'android' &&
+            row(
+              'Widget écran d’accueil',
+              'Le mini du jour et ta série, validable sans ouvrir l’appli',
+              <Btn theme={theme} small kind="ghost" label="Ajouter" onPress={() => pinWidget().then((ok) => !ok && Alert.alert('Widget', 'Appui long sur l’écran d’accueil, puis Widgets, puis Bouge-toi.'))} />,
+            )}
+          {row('Sauvegarde', 'Envoie-toi ton historique (mail, notes…) pour ne rien perdre si tu changes de téléphone', <Btn theme={theme} small kind="ghost" label="Exporter" onPress={doExport} />)}
+          {row('Restaurer', 'Colle une sauvegarde exportée', <Btn theme={theme} small kind="ghost" label={importOpen ? 'Fermer' : 'Importer'} onPress={() => setImportOpen((o) => !o)} />)}
+          {importOpen && (
+            <View style={{ marginTop: 10 }}>
+              <TextInput
+                value={importText}
+                onChangeText={setImportText}
+                multiline
+                placeholder="Colle ici le texte de la sauvegarde"
+                placeholderTextColor={theme.muted}
+                style={{ borderWidth: 1, borderColor: theme.line, borderRadius: 14, padding: 12, minHeight: 90, color: theme.ink, backgroundColor: theme.bg }}
+              />
+              <View style={{ marginTop: 8 }}>
+                <Btn theme={theme} small label="Restaurer" onPress={doImport} disabled={!importText.trim()} />
+              </View>
+            </View>
           )}
           <View style={{ height: 16 }} />
           <Btn theme={theme} label="OK" onPress={onClose} />
