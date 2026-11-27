@@ -46,6 +46,8 @@ export interface Settings {
   bodyKg: number;
   /** ambiance de couleurs choisie (vide = pas encore choisie) */
   ambiance?: string;
+  /** secondes ajoutées ou retirées à tous les repos */
+  restOffset: number;
 }
 
 export interface Draft {
@@ -74,6 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pauseEau: true,
   variants: {},
   bodyKg: 65,
+  restOffset: 0,
 };
 
 export const EMPTY_STATE: AppState = { activities: [], settings: DEFAULT_SETTINGS, rerolls: {}, draft: null };

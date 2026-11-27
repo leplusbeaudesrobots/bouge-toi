@@ -75,6 +75,11 @@ export function SettingsSheet({ theme, open, settings, onClose, onUpdate, state 
             <Stepper theme={theme} value={minutes / 60} step={0.5} onChange={(h) => setMinutes(Math.round(h * 2) * 30)} suffix="h" />,
           )}
           {row('Relance 1h30 après', 'Une seule, gentille', <Switch value={settings.relance} onValueChange={(v) => set({ relance: v })} />)}
+          {row(
+            'Durée des repos',
+            (settings.restOffset ?? 0) === 0 ? 'Recommandée (selon l’exercice)' : `${(settings.restOffset ?? 0) > 0 ? '+' : ''}${settings.restOffset} s sur chaque repos`,
+            <Stepper theme={theme} value={settings.restOffset ?? 0} step={15} min={-30} onChange={(v) => set({ restOffset: Math.min(60, v) })} suffix=" s" />,
+          )}
           {row('Objectif par semaine', 'Séances muscu, course ou natation', <Stepper theme={theme} value={settings.weeklyGoal} min={1} onChange={(v) => set({ weeklyGoal: Math.min(6, v) })} />)}
           {row('Tes haltères', 'Poids proposé par défaut', <Stepper theme={theme} value={settings.dumbbellKg} min={1} onChange={(v) => set({ dumbbellKg: v })} suffix=" kg" />)}
           {row(

@@ -605,6 +605,11 @@ export function ladderOf(exerciseId: string): string | null {
   return null;
 }
 
+/** Repos entre deux exercices (le temps de s'installer pour le suivant). */
+export const TRANSITION_REST = 60;
+/** Circuit : repos à la fin d'un tour complet. */
+export const ROUND_REST = 120;
+
 export interface Block {
   ladder: string;
   sets: number;
@@ -642,9 +647,9 @@ export const SESSIONS: SessionTemplate[] = [
     id: 'A', name: 'Pousse & jambes', emoji: '🚀', minutes: 35,
     pitch: 'Pectoraux, épaules, cuisses, mollets, gainage. La séance « je me sens fort ».',
     blocks: [
-      { ladder: 'squat', sets: 3, min: 10, max: 20, rest: 75, kettlebellAlt: 'goblet_kb' },
+      { ladder: 'squat', sets: 3, min: 10, max: 20, rest: 90, kettlebellAlt: 'goblet_kb' },
       { ladder: 'pompes', sets: 3, min: 6, max: 12, rest: 90 },
-      { ladder: 'charniere', sets: 3, min: 10, max: 20, rest: 75, kettlebellAlt: 'swing' },
+      { ladder: 'charniere', sets: 3, min: 10, max: 20, rest: 90, kettlebellAlt: 'swing' },
       { ladder: 'epaules', sets: 3, min: 8, max: 15, rest: 75 },
       { ladder: 'mollets', sets: 2, min: 12, max: 25, rest: 45 },
       { ladder: 'planche', sets: 3, min: 20, max: 45, rest: 45 },
@@ -672,7 +677,7 @@ export const SESSIONS: SessionTemplate[] = [
       { ladder: 'dips', sets: 3, min: 6, max: 15, rest: 30 },
       { ladder: 'rowing2', sets: 3, min: 10, max: 20, rest: 30 },
       { ladder: 'mountain', sets: 3, min: 20, max: 40, rest: 30, kettlebellAlt: 'swing' },
-      { ladder: 'lateral', sets: 3, min: 15, max: 30, rest: 120 },
+      { ladder: 'lateral', sets: 3, min: 15, max: 30, rest: 30 },
     ],
     cooldown: ['Fléchisseurs de hanche en fente basse, 30 s par côté', 'Triceps bras derrière la tête, 20 s par côté', 'Torsion allongée, 30 s par côté', 'Marche tranquille 1 min'],
   },

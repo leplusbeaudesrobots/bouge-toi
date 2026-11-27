@@ -7,6 +7,23 @@ import type { AppState } from './storage';
 export const CHANNEL_ID = 'rappels';
 const HORIZON_JOURS = 14;
 const RELANCE_MINUTES = 90;
+const REST_ID = 'fin-repos';
+
+/** Prévient quand le repos est fini, même écran verrouillé ou appli en arrière-plan. */
+export async function scheduleRestEnd(seconds: number, body: string): Promise<void> {
+  if (Platform.OS === 'web' || seconds < 5) return;
+  await Notifications.cancelScheduledNotificationAsync(REST_ID).catch(() => {});
+  await Notifications.scheduleNotificationAsync({
+    identifier: REST_ID,
+    content: { title: 'C’est reparti ⏱️', body, color: '#C9502A' },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: Math.round(seconds), channelId: CHANNEL_ID },
+  });
+}
+
+export async function cancelRestEnd(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  await Notifications.cancelScheduledNotificationAsync(REST_ID).catch(() => {});
+}
 
 export async function setupNotifications(): Promise<void> {
   if (Platform.OS === 'android') {
@@ -30,7 +47,9 @@ export async function ensurePermission(): Promise<boolean> {
 /** Rappel du soir + relance 1h30 plus tard, pour chaque jour à venir encore vide. */
 export async function rescheduleAll(state: AppState): Promise<void> {
   if (Platform.OS === 'web') return;
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  // on garde la notif de fin de repos si une séance est en cours
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(scheduled.filter((n) => n.identifier !== REST_ID).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   const now = Date.now();
   const today = dayKey();
   const active = new Set(state.activities.map((a) => a.date));

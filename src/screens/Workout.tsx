@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useKeepAwake } from 'expo-keep-awake';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { NewActivity } from '../../App';
 import { ExerciseSheet } from '../components/ExerciseSheet';
+import { HoldTimer, RestTimer, type RestState } from '../components/Timers';
 import { Bar, Btn, Card, Chip, H, Muted, Stepper, tap } from '../components/ui';
 import { neighbours, nextSession, targetFor, type Summary } from '../logic';
+import { cancelRestEnd, scheduleRestEnd } from '../notifications';
 import {
   blockExercise,
   effectiveBlocks,
@@ -11,7 +14,9 @@ import {
   LADDERS,
   phaseFor,
   PHASES,
+  ROUND_REST,
   SESSIONS,
+  TRANSITION_REST,
   WARMUP,
   ZONES,
   type SessionTemplate,
@@ -220,9 +225,10 @@ function Running({
   const [warmOpen, setWarmOpen] = useState(false);
   const [focus, setFocus] = useState<number | null>(null);
   const [pending, setPending] = useState<Record<string, number>>({});
-  const [rest, setRest] = useState<{ until: number; total: number } | null>(null);
+  const [rest, setRest] = useState<RestState | null>(null);
   const [now, setNow] = useState(Date.now());
-  const restDone = useRef(false);
+  const [timerOpen, setTimerOpen] = useState(false);
+  useKeepAwake();
 
   const blocks = useMemo(() => effectiveBlocks(session, summary.totals.muscu, !!draft.express), [session, summary.totals.muscu, draft.express]);
 
@@ -237,21 +243,31 @@ function Running({
   );
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 500);
+    const t = setInterval(() => setNow(Date.now()), 15000);
     return () => clearInterval(t);
   }, []);
+  useEffect(() => () => void cancelRestEnd(), []);
 
-  useEffect(() => {
-    if (rest && now >= rest.until && !restDone.current) {
-      restDone.current = true;
-      tap('success');
-      setRest(null);
-    }
-  }, [now, rest]);
-
-  const firstOpen = blocks.findIndex((b, bi) => (draft.sets[bi]?.values.length ?? 0) < b.sets);
+  const counts = blocks.map((_, bi) => draft.sets[bi]?.values.length ?? 0);
+  const firstOpen = nextBlock(blocks, counts, !!session.circuit);
   const active = focus ?? (firstOpen === -1 ? null : firstOpen);
   const allDone = firstOpen === -1;
+
+  const startRest = (seconds: number, label: string, next: string) => {
+    const sec = Math.max(10, seconds);
+    setRest({ until: Date.now() + sec * 1000, total: sec, label, next });
+    scheduleRestEnd(sec, next).catch(() => {});
+  };
+  const stopRest = () => {
+    setRest(null);
+    cancelRestEnd().catch(() => {});
+  };
+  const describeNext = (bi: number, setIndex: number) => {
+    const ex = EXERCISES[draft.sets[bi]?.exerciseId] ?? blockExercise(blocks[bi], false);
+    const t = targets[bi]?.values[Math.min(setIndex, (targets[bi]?.values.length ?? 1) - 1)];
+    const unit = ex.kind === 'hold' ? ' s' : '';
+    return `${ex.name}, série ${setIndex + 1}${t ? ` (objectif ${t}${unit})` : ''}`;
+  };
   const firstTime = targets.every((t) => !t.last);
 
   const elapsed = Math.floor((now - new Date(draft.startedAt).getTime()) / 60000);
@@ -261,12 +277,26 @@ function Running({
   const setDraft = (fn: (sets: typeof draft.sets) => typeof draft.sets) =>
     onUpdate((st) => (st.draft ? { ...st, draft: { ...st.draft, sets: fn(st.draft.sets) } } : st));
 
-  const validate = (bi: number, value: number, restSec: number) => {
+  const validate = (bi: number, value: number) => {
     tap('medium');
     setDraft((sets) => sets.map((s, i) => (i === bi ? { ...s, values: [...s.values, value] } : s)));
-    if ((draft.sets[bi]?.values.length ?? 0) + 1 >= blocks[bi].sets) setFocus(null);
-    restDone.current = false;
-    setRest({ until: Date.now() + restSec * 1000, total: restSec });
+    setFocus(null);
+    const after = counts.map((c, i) => (i === bi ? c + 1 : c));
+    const nb = nextBlock(blocks, after, !!session.circuit);
+    if (nb === -1) {
+      stopRest();
+      return;
+    }
+    const offset = state.settings.restOffset ?? 0;
+    if (session.circuit) {
+      const roundDone = after.every((c, i) => c >= Math.min(after[bi], blocks[i].sets));
+      if (roundDone && nb <= bi) startRest(ROUND_REST + offset, `Fin du tour ${after[bi]}, souffle`, describeNext(nb, after[nb]));
+      else startRest(blocks[bi].rest + offset, 'Pause, exercice suivant', describeNext(nb, after[nb]));
+    } else if (nb === bi) {
+      startRest(blocks[bi].rest + offset, 'Repos entre les séries', describeNext(bi, after[bi]));
+    } else {
+      startRest(Math.max(TRANSITION_REST, blocks[bi].rest) + offset, 'Exercice terminé, installe-toi', describeNext(nb, after[nb]));
+    }
   };
 
   const finish = () => {
@@ -288,11 +318,46 @@ function Running({
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={[styles.page, { paddingBottom: rest ? 120 : 40 }]}>
-        <H theme={theme} size={24}>
-          {session.emoji} {session.id} · {session.name}
-          {draft.express ? ' ⚡' : ''}
-        </H>
+      <ScrollView contentContainerStyle={[styles.page, { paddingBottom: rest ? 210 : 40 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1 }}>
+            <H theme={theme} size={22}>
+              {session.emoji} {session.id} · {session.name}
+              {draft.express ? ' ⚡' : ''}
+            </H>
+          </View>
+          <Pressable onPress={() => setTimerOpen((o) => !o)} style={[styles.iconBtn, { backgroundColor: timerOpen ? theme.accent : theme.accentSoft }]} accessibilityLabel="Minuteur" hitSlop={6}>
+            <Text style={{ fontSize: 20 }}>⏱️</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => Linking.openURL('https://music.youtube.com').catch(() => {})}
+            style={[styles.iconBtn, { backgroundColor: theme.accentSoft, marginLeft: 8 }]}
+            accessibilityLabel="Ouvrir YouTube Music"
+            hitSlop={6}
+          >
+            <Text style={{ fontSize: 20 }}>🎵</Text>
+          </Pressable>
+        </View>
+        {timerOpen && (
+          <View style={[styles.presets, { backgroundColor: theme.card, borderColor: theme.line }]}>
+            <Text style={{ color: theme.muted, fontWeight: '700', marginBottom: 8 }}>Minuteur libre</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {[30, 60, 90, 120].map((sec) => (
+                <Pressable
+                  key={sec}
+                  onPress={() => {
+                    tap();
+                    setTimerOpen(false);
+                    startRest(sec, 'Minuteur', 'à toi de jouer');
+                  }}
+                  style={[styles.preset, { backgroundColor: theme.accentSoft }]}
+                >
+                  <Text style={{ color: theme.accent, fontWeight: '900', fontSize: 16 }}>{sec < 60 ? `${sec} s` : sec % 60 ? `1:30` : `${sec / 60} min`}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
         <Muted theme={theme}>
           {elapsed} min · {doneSets}/{totalSets} séries
           {session.circuit ? ' · circuit : une série de chaque exo, puis on recommence' : ''}
@@ -432,14 +497,20 @@ function Running({
                 </View>
               ))}
 
+              {!finished && ex.kind === 'hold' && !rest && <HoldTimer key={key} theme={theme} target={value} onStop={(sec) => validate(bi, sec)} />}
               {!finished && (
                 <View style={[styles.row, { marginTop: 6 }]}>
                   <Text style={{ color: theme.ink, fontWeight: '800', flex: 1 }}>Série {i + 1}</Text>
                   <Stepper theme={theme} value={value} step={step} min={0} suffix={unit} onChange={(v) => setPending((p) => ({ ...p, [key]: v }))} />
-                  <Pressable onPress={() => validate(bi, value, b.rest)} style={[styles.check, { backgroundColor: theme.green }]} accessibilityRole="button" accessibilityLabel="Valider la série">
+                  <Pressable onPress={() => validate(bi, value)} style={[styles.check, { backgroundColor: theme.green }]} accessibilityRole="button" accessibilityLabel="Valider la série">
                     <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '900' }}>✓</Text>
                   </Pressable>
                 </View>
+              )}
+              {!finished && (
+                <Muted theme={theme} style={{ fontSize: 12, marginTop: 6 }}>
+                  Le repos ({b.rest + (state.settings.restOffset ?? 0)} s) démarre tout seul quand tu valides.
+                </Muted>
               )}
               {!finished && rec && value > rec.value && (
                 <Text style={{ color: theme.gold, fontWeight: '900', marginTop: 6 }}>
@@ -479,23 +550,32 @@ function Running({
       </ScrollView>
 
       {rest && (
-        <View style={[styles.rest, { backgroundColor: theme.ink }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: theme.bg, fontWeight: '900', fontSize: 20 }}>Repos {Math.max(0, Math.ceil((rest.until - now) / 1000))} s</Text>
-            <View style={{ marginTop: 6 }}>
-              <Bar theme={{ ...theme, off: 'rgba(255,255,255,0.2)' }} ratio={1 - Math.max(0, rest.until - now) / (rest.total * 1000)} color={theme.lime} />
-            </View>
-          </View>
-          <Pressable onPress={() => setRest((r) => (r ? { ...r, until: r.until + 15000, total: r.total + 15 } : r))} hitSlop={10} style={{ marginLeft: 12 }}>
-            <Text style={{ color: theme.bg, fontWeight: '800', fontSize: 15 }}>+15 s</Text>
-          </Pressable>
-          <Pressable onPress={() => setRest(null)} hitSlop={10} style={{ marginLeft: 16 }}>
-            <Text style={{ color: theme.lime, fontWeight: '900', fontSize: 16 }}>Passer ›</Text>
-          </Pressable>
-        </View>
+        <RestTimer
+          theme={theme}
+          rest={rest}
+          onAdjust={(d) =>
+            setRest((r) => {
+              if (!r) return r;
+              const until = Math.max(Date.now() + 3000, r.until + d * 1000);
+              scheduleRestEnd((until - Date.now()) / 1000, r.next).catch(() => {});
+              return { ...r, until, total: Math.max(r.total + d, 5) };
+            })
+          }
+          onSkip={stopRest}
+          onDone={() => setRest(null)}
+        />
       )}
     </View>
   );
+}
+
+/** Prochain exercice à faire. Circuit : une série de chaque, dans l'ordre, tour après tour. */
+function nextBlock(blocks: { sets: number }[], counts: number[], circuit: boolean): number {
+  if (!circuit) return blocks.findIndex((b, i) => counts[i] < b.sets);
+  const open = blocks.map((b, i) => i).filter((i) => counts[i] < blocks[i].sets);
+  if (!open.length) return -1;
+  const min = Math.min(...open.map((i) => counts[i]));
+  return open.find((i) => counts[i] === min)!;
 }
 
 function blockLadder(b: { ladder: string }) {
@@ -524,5 +604,8 @@ const styles = StyleSheet.create({
   phase: { flexDirection: 'row', alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginTop: 6, marginBottom: 14 },
   kicker: { fontWeight: '900', fontSize: 12, letterSpacing: 1 },
   expressRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
+  iconBtn: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  presets: { borderWidth: 1, borderRadius: 18, padding: 14, marginTop: 10 },
+  preset: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
   rest: { position: 'absolute', left: 12, right: 12, bottom: 12, borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center' },
 });
