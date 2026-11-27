@@ -134,7 +134,7 @@ export const EXERCISES: Record<string, Exercise> = {
     muscles: 'Ischios (arrière des cuisses), fessiers, bas du dos',
     setup: 'Debout, pieds largeur de hanches, un haltère dans chaque main devant les cuisses. Genoux très légèrement fléchis, et ils ne bougent plus.',
     steps: ['Pousse les fesses loin derrière toi, le buste se penche tout seul.', 'Les haltères glissent le long des cuisses jusqu’au milieu des tibias.', 'Dos plat tout du long. Remonte en serrant les fesses.'],
-    feel: 'Ça doit tirer derrière les cuisses, pas dans le bas du dos.',
+    feel: 'Ça doit tirer derrière les cuisses, pas dans le bas du dos. Dos sensible : commence sans charge et ne descends que jusqu’aux genoux.',
     mistakes: ['Dos rond', 'Plier les genoux comme un squat', 'Haltères qui s’éloignent des jambes'],
     breath: 'Inspire en descendant, souffle en remontant.',
     video: 'romanian deadlift haltères technique débutant',
@@ -165,7 +165,7 @@ export const EXERCISES: Record<string, Exercise> = {
     setup: 'Assis au bord d’une chaise, dos droit, pieds bien posés. Haltères à hauteur d’oreilles, paumes vers l’avant.',
     steps: ['Serre le ventre pour ne pas cambrer.', 'Pousse les haltères au-dessus de la tête jusqu’à bras presque tendus.', 'Redescends lentement à hauteur d’oreilles.'],
     feel: 'Épaules et arrière des bras.',
-    mistakes: ['Cambrer fort le bas du dos', 'Descendre trop bas trop vite'],
+    mistakes: ['Cambrer fort le bas du dos', 'Descendre trop bas trop vite', 'Hausser les épaules : si la nuque tire, allège ou passe en pompes inclinées ce jour-là'],
     breath: R_STD,
     video: 'développé haltères assis épaules technique',
   },
@@ -441,6 +441,54 @@ export const EXERCISES: Record<string, Exercise> = {
     mistakes: ['Épaules qui remontent aux oreilles', 'Aller trop bas'],
     video: 'bench dips straight legs form',
   },
+  // ---------- Dos et posture ----------
+  ytw: {
+    id: 'ytw', name: 'Y-T-W allongé', zone: 'tire', kind: 'reps',
+    muscles: 'Haut du dos, arrière des épaules, trapèzes bas (posture)',
+    setup: 'Allongé sur le ventre, front posé sur une serviette roulée, bras au sol devant toi.',
+    steps: ['Pouces vers le plafond, décolle les bras en Y (vers l’avant, en diagonale), 2 s en haut.', 'Puis en T (bras sur les côtés), puis en W (coudes pliés qui reculent vers les côtes).', 'Y + T + W = 1 répétition. Mouvement petit et lent, nuque longue.'],
+    feel: 'Entre les omoplates. C’est l’antidote aux épaules qui s’enroulent devant l’écran.',
+    mistakes: ['Lever la tête pour regarder devant (garde le regard au sol)', 'Hausser les épaules vers les oreilles', 'Aller trop vite'],
+    breath: 'Souffle en montant les bras.',
+    video: 'Y T W exercise prone posture',
+  },
+  ytw_haltere: {
+    id: 'ytw_haltere', name: 'Y-T-W penché avec haltères', zone: 'tire', kind: 'reps', load: 'dumbbells',
+    muscles: 'Haut du dos, arrière des épaules',
+    setup: 'Buste penché à 45°, dos plat, un haltère léger dans chaque main (commence très léger).',
+    steps: ['Mêmes trois positions Y, T, W que la version allongée.', 'Pause 1 s en haut de chaque.'],
+    feel: 'Entre les omoplates, ça brûle vite.',
+    mistakes: ['Charge trop lourde : on triche avec le dos', 'Nuque cassée vers le haut'],
+    video: 'bent over YTW dumbbell',
+  },
+  bird_dog: {
+    id: 'bird_dog', name: 'Bird dog', zone: 'gainage', kind: 'reps', perSide: true,
+    muscles: 'Muscles profonds du dos et du ventre, fessiers',
+    setup: 'À quatre pattes, mains sous les épaules, genoux sous les hanches, dos plat (imagine un verre d’eau posé sur tes reins).',
+    steps: ['Tends le bras droit devant et la jambe gauche derrière, à l’horizontale.', 'Tiens 5 s sans que le bassin bouge.', 'Reviens doucement, puis l’autre côté.'],
+    feel: 'Bas du dos et fessiers, sans douleur. Un classique des kinés pour le bas du dos.',
+    mistakes: ['Lever la jambe trop haut (le dos se creuse)', 'Bassin qui tourne'],
+    breath: 'Respire calmement pendant la tenue.',
+    video: 'bird dog exercice lombaires',
+  },
+  open_book: {
+    id: 'open_book', name: 'Livre ouvert (rotation du haut du dos)', zone: 'gainage', kind: 'reps', perSide: true,
+    muscles: 'Mobilité du haut du dos, pectoraux',
+    setup: 'Allongé sur le côté, genoux pliés à 90° l’un sur l’autre, bras tendus devant toi paume contre paume.',
+    steps: ['Ouvre le bras du dessus comme une page qui tourne, en suivant ta main des yeux.', 'Laisse le haut du dos pivoter, les genoux restent collés.', 'Reviens lentement. 5 à 8 par côté.'],
+    feel: 'Une ouverture agréable dans la poitrine et le haut du dos. Jamais de douleur vive.',
+    mistakes: ['Genoux qui se décollent', 'Forcer l’amplitude'],
+    video: 'open book thoracic rotation',
+  },
+  menton: {
+    id: 'menton', name: 'Menton rentré contre le mur', zone: 'gainage', kind: 'reps',
+    muscles: 'Muscles profonds de la nuque (posture)',
+    setup: 'Debout dos au mur, talons à 5 cm, arrière du crâne contre le mur.',
+    steps: ['Rentre le menton comme pour faire un double menton, l’arrière du crâne glisse vers le haut du mur.', 'Tiens 3 s, relâche.', 'Mouvement petit, sans forcer.'],
+    feel: 'Un étirement doux à la base du crâne. À valider avec ton kiné si ta nuque est sensible en ce moment.',
+    mistakes: ['Baisser la tête au lieu de la reculer', 'Forcer'],
+    video: 'chin tuck exercise wall posture',
+  },
   // ---------- Cardio ----------
   mountain: {
     id: 'mountain', name: 'Mountain climbers', zone: 'cardio', kind: 'hold',
@@ -519,6 +567,7 @@ export const LADDERS: Record<string, string[]> = {
   fente: ['fente_arriere', 'fente_deficit'],
   rowing1: ['rowing_1bras', 'rowing_1bras_pause'],
   pont: ['pont', 'pont_1jambe', 'hip_thrust_1jambe'],
+  hautdos: ['ytw', 'ytw_haltere'],
   elevations: ['elevations'],
   curl: ['curl', 'curl_marteau'],
   deadbug: ['dead_bug', 'dead_bug_haltere', 'hollow'],
@@ -540,6 +589,7 @@ export const DEFAULT_VARIANT: Record<string, string> = {
   fente: 'fente_arriere',
   rowing1: 'rowing_1bras',
   pont: 'pont_1jambe',
+  hautdos: 'ytw',
   elevations: 'elevations',
   curl: 'curl',
   deadbug: 'dead_bug',
@@ -580,10 +630,11 @@ export interface SessionTemplate {
 export const WARMUP = [
   '1 min de marche sur place ou jumping jacks doux',
   '10 grands cercles de bras dans chaque sens',
+  '5 livres ouverts par côté (rotation du haut du dos)',
   '10 balancements de jambe avant-arrière par côté',
   '10 squats lents, amplitude complète',
   '10 fentes alternées',
-  '5 pompes faciles (sur une chaise) + 20 s de planche',
+  '5 bird dogs par côté',
 ];
 
 export const SESSIONS: SessionTemplate[] = [
@@ -602,12 +653,12 @@ export const SESSIONS: SessionTemplate[] = [
   },
   {
     id: 'B', name: 'Tirage & fessiers', emoji: '🍑', minutes: 33,
-    pitch: 'Dos, bras, fessiers, gainage. Équilibre la séance A (et protège tes épaules).',
+    pitch: 'Dos, posture, fessiers, gainage. Le contrepoids de la séance A et de tes heures devant l’écran.',
     blocks: [
       { ladder: 'fente', sets: 3, min: 8, max: 15, rest: 75 },
       { ladder: 'rowing1', sets: 3, min: 10, max: 20, rest: 60 },
       { ladder: 'pont', sets: 3, min: 8, max: 15, rest: 60 },
-      { ladder: 'elevations', sets: 2, min: 12, max: 20, rest: 45 },
+      { ladder: 'hautdos', sets: 2, min: 6, max: 12, rest: 45 },
       { ladder: 'curl', sets: 2, min: 10, max: 20, rest: 45 },
       { ladder: 'deadbug', sets: 3, min: 6, max: 12, rest: 45 },
     ],
@@ -686,6 +737,9 @@ export const MINIS: MiniDef[] = [
   { exerciseId: 'gainage_lat', amount: 20, emoji: '🧱' },
   { exerciseId: 'curl', amount: 15, emoji: '💪' },
   { exerciseId: 'mollets_2', amount: 20, emoji: '🦶' },
+  { exerciseId: 'ytw', amount: 8, emoji: '🪽' },
+  { exerciseId: 'bird_dog', amount: 6, emoji: '🐕' },
+  { exerciseId: 'open_book', amount: 6, emoji: '📖' },
 ];
 
 // ---------- Course ----------

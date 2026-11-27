@@ -300,6 +300,22 @@ function Body({ theme, kg, onKg }: { theme: Theme; kg: number; onKg: (v: number)
           Repères généraux, pas un suivi médical. Pour une question de digestion ou de santé, un médecin ou une diététicienne.
         </Muted>
       </Card>
+      <Card theme={theme}>
+        <H theme={theme} size={18}>Ton dos</H>
+        {[
+          'Le meilleur remède connu au mal de dos de bureau, c’est de bouger souvent : lève-toi toutes les 30 à 45 min, même 1 minute.',
+          'Les minis « Y-T-W », « bird dog » et « livre ouvert » sont des pauses dos : parfaits entre deux sessions d’écran.',
+          'La séance B muscle le haut du dos, c’est le contrepoids des épaules enroulées devant l’écran.',
+          'Ton kiné a le dernier mot : montre-lui les exercices et demande ce qu’il faut éviter en ce moment.',
+        ].map((t, i) => (
+          <Text key={i} style={{ color: theme.ink, fontSize: 15, lineHeight: 21, marginTop: 8 }}>
+            {i + 1}. {t}
+          </Text>
+        ))}
+        <Muted theme={theme} style={{ marginTop: 10, fontSize: 12 }}>
+          Douleur qui descend dans un bras ou une jambe, fourmillements, douleur la nuit : médecin avant de continuer.
+        </Muted>
+      </Card>
     </>
   );
 }
