@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Bar, Bars, Card, Chip, H, Muted } from '../components/ui';
+import { Bar, Bars, Card, Chip, H, Muted, Stepper } from '../components/ui';
 import { addDays, formatShortDate } from '../dates';
 import { BADGES, sortActivities, type Summary } from '../logic';
 import { EXERCISES, SESSIONS, ZONES, type Zone } from '../program';
@@ -41,6 +41,7 @@ export function ProgressScreen({ theme, state, summary, today, onUpdate }: Props
     return [...ids].filter((id) => EXERCISES[id]);
   }, [acts]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [seg, setSeg] = useState<'courbes' | 'badges' | 'corps' | 'journal'>('courbes');
   const exId = selected && tracked.includes(selected) ? selected : tracked.includes('pompes') ? 'pompes' : tracked[0];
 
   const history = useMemo(() => {
@@ -89,18 +90,29 @@ export function ProgressScreen({ theme, state, summary, today, onUpdate }: Props
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <H theme={theme} size={26}>Progrès</H>
-      <Muted theme={theme} style={{ marginBottom: 14 }}>
+      <Muted theme={theme} style={{ marginBottom: 12 }}>
         {summary.xp} XP au total · niveau {level.level}, {level.title}
       </Muted>
+      <View style={[styles.seg, { backgroundColor: theme.off }]}>
+        {([
+          ['courbes', 'Courbes'],
+          ['badges', `Badges ${unlocked}`],
+          ['corps', 'Corps'],
+          ['journal', 'Journal'],
+        ] as const).map(([id, label]) => (
+          <Pressable key={id} onPress={() => setSeg(id)} style={[styles.segItem, seg === id && { backgroundColor: theme.card }]} accessibilityRole="tab" accessibilityState={{ selected: seg === id }}>
+            <Text style={{ color: seg === id ? theme.ink : theme.muted, fontWeight: seg === id ? '800' : '600', fontSize: 14 }}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {seg === 'courbes' && (<>
 
       <View style={styles.grid}>
         {[
           { e: '🍬', v: totals.minis, l: 'minis' },
           { e: '🏋️', v: totals.muscu, l: 'séances' },
           { e: '👟', v: fmt(Math.round(totals.km * 10) / 10), l: 'km courus' },
-          { e: '💪', v: totals.pompes, l: 'pompes' },
-          { e: '✅', v: summary.weeksOk, l: 'semaines OK' },
-          { e: '🔥', v: summary.streak.best, l: 'meilleure série' },
         ].map((x) => (
           <View key={x.l} style={[styles.stat, { backgroundColor: theme.card, borderColor: theme.line }]}>
             <Text style={{ fontSize: 22 }}>{x.e}</Text>
@@ -116,14 +128,14 @@ export function ProgressScreen({ theme, state, summary, today, onUpdate }: Props
           <Muted theme={theme} style={{ marginTop: 6 }}>Fais un mini ou une séance, ta première courbe apparaîtra ici.</Muted>
         ) : (
           <>
-            <View style={[styles.chips, { marginTop: 8 }]}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8, marginHorizontal: -18 }} contentContainerStyle={{ paddingHorizontal: 18 }}>
               {tracked.map((id) => (
                 <Chip key={id} theme={theme} label={EXERCISES[id].name} active={id === exId} onPress={() => setSelected(id)} />
               ))}
-            </View>
+            </ScrollView>
             <Muted theme={theme}>Meilleure série à chaque fois{ex.kind === 'hold' ? ' (secondes)' : ' (répétitions)'}. En or : ton record.</Muted>
             <View style={{ marginTop: 8 }}>
-              <Bars theme={theme} values={history.map((h) => h.best)} labels={history.map((h) => formatShortDate(h.date))} />
+              <Bars theme={theme} values={history.map((h) => h.best)} labels={history.map((h) => (history.length > 6 ? String(Number(h.date.slice(8))) : formatShortDate(h.date)))} />
             </View>
             {history.some((h) => h.weight) && (
               <>
@@ -176,12 +188,15 @@ export function ProgressScreen({ theme, state, summary, today, onUpdate }: Props
         ))}
       </Card>
 
+      </>)}
+
+      {seg === 'badges' && (
       <Card theme={theme}>
         <H theme={theme} size={18}>
           Collection {unlocked}/{BADGES.length}
         </H>
         <View style={styles.badges}>
-          {BADGES.map((b) => {
+          {[...BADGES].sort((a, b) => (summary.badges[a.id] ? 0 : 1) - (summary.badges[b.id] ? 0 : 1)).map((b) => {
             const on = summary.badges[b.id];
             return (
               <Pressable
@@ -199,6 +214,11 @@ export function ProgressScreen({ theme, state, summary, today, onUpdate }: Props
         </View>
       </Card>
 
+      )}
+
+      {seg === 'corps' && <Body theme={theme} kg={state.settings.bodyKg} onKg={(v) => onUpdate((s) => ({ ...s, settings: { ...s.settings, bodyKg: v } }))} />}
+
+      {seg === 'journal' && (
       <Card theme={theme}>
         <H theme={theme} size={18}>Historique</H>
         <Muted theme={theme}>Appui long pour supprimer une erreur de saisie.</Muted>
@@ -211,6 +231,7 @@ export function ProgressScreen({ theme, state, summary, today, onUpdate }: Props
           </Pressable>
         ))}
       </Card>
+      )}
     </ScrollView>
   );
 }
@@ -223,5 +244,62 @@ const styles = StyleSheet.create({
   recRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   badge: { width: '23%', aspectRatio: 0.85, borderRadius: 16, alignItems: 'center', justifyContent: 'center', padding: 6 },
+  seg: { flexDirection: 'row', borderRadius: 14, padding: 4, marginBottom: 14 },
+  segItem: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10 },
+  target: { borderRadius: 16, padding: 14, marginTop: 12, alignItems: 'center' },
   hist: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1 },
 });
+
+const PROTEINES = [
+  { food: '2 œufs', g: 13 },
+  { food: '100 g de poulet ou de dinde', g: 25 },
+  { food: '1 boîte de thon', g: 25 },
+  { food: '1 pot de skyr ou fromage blanc (150 g)', g: 15 },
+  { food: '100 g de lentilles ou pois chiches cuits', g: 9 },
+  { food: '100 g de tofu', g: 13 },
+  { food: '1 verre de lait (250 ml)', g: 8 },
+];
+
+function Body({ theme, kg, onKg }: { theme: Theme; kg: number; onKg: (v: number) => void }) {
+  const target = Math.round(kg * 1.6);
+  return (
+    <>
+      <Card theme={theme}>
+        <H theme={theme} size={18}>🍽️ Carburant</H>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+          <Text style={{ color: theme.muted, flex: 1 }}>Ton poids</Text>
+          <Stepper theme={theme} value={kg} min={35} onChange={onKg} suffix=" kg" />
+        </View>
+        <View style={[styles.target, { backgroundColor: theme.limeSoft }]}>
+          <Text style={{ color: theme.ink, fontSize: 30, fontWeight: '900' }}>≈ {target} g</Text>
+          <Text style={{ color: theme.ink }}>de protéines par jour, en 3 ou 4 repas</Text>
+        </View>
+        <Muted theme={theme} style={{ marginTop: 8 }}>
+          1,6 g par kg : au-delà, le gain de muscle ne progresse quasiment plus. Pas besoin de compter au gramme, vise une portion de protéines à chaque repas.
+        </Muted>
+        <Text style={{ color: theme.muted, fontWeight: '800', fontSize: 12, letterSpacing: 1, marginTop: 14, marginBottom: 4 }}>REPÈRES</Text>
+        {PROTEINES.map((p) => (
+          <View key={p.food} style={styles.recRow}>
+            <Text style={{ color: theme.ink, flex: 1 }}>{p.food}</Text>
+            <Text style={{ color: theme.ink, fontWeight: '800' }}>{p.g} g</Text>
+          </View>
+        ))}
+      </Card>
+      <Card theme={theme}>
+        <H theme={theme} size={18}>Mince et actif : 3 réflexes</H>
+        {[
+          'Mange à ta faim, et un peu plus les jours de séance : manquer d’énergie freine les progrès et la récup.',
+          'Une collation avec des protéines si les repas sont espacés (skyr, œufs, poignée d’oléagineux).',
+          'Bois régulièrement, surtout les jours de course.',
+        ].map((t, i) => (
+          <Text key={i} style={{ color: theme.ink, fontSize: 15, lineHeight: 21, marginTop: 8 }}>
+            {i + 1}. {t}
+          </Text>
+        ))}
+        <Muted theme={theme} style={{ marginTop: 10, fontSize: 12 }}>
+          Repères généraux, pas un suivi médical. Pour une question de digestion ou de santé, un médecin ou une diététicienne.
+        </Muted>
+      </Card>
+    </>
+  );
+}

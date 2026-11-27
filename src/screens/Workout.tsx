@@ -106,74 +106,79 @@ function Picker({ theme, state, summary, onUpdate, openSheet }: Props & { openSh
     return groups;
   }, []);
 
+  const [openId, setOpenId] = useState<string>(next.id);
+
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <H theme={theme} size={26}>Séances</H>
-      <Muted theme={theme} style={{ marginBottom: 14 }}>
-        3 séances full body qui tournent : A, puis B, puis C. 2 ou 3 par semaine, dans l’ordre, quand tu veux.
-      </Muted>
-
-      <Card theme={theme} style={{ backgroundColor: theme.limeSoft, borderColor: theme.lime }}>
-        <Text style={{ color: theme.ink, fontWeight: '900', fontSize: 17 }}>
+      <Pressable
+        onPress={() => Alert.alert(`${phase.emoji} Phase ${phase.name}`, `${phase.desc}${nextPhase ? `\n\nPhase ${nextPhase.name} dans ${nextPhase.from - done} séance(s).` : ''}`)}
+        style={[styles.phase, { backgroundColor: theme.limeSoft }]}
+      >
+        <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 13 }}>
           {phase.emoji} Phase {phase.name}
+          {nextPhase ? ` · ${done - phase.from}/${nextPhase.from - phase.from}` : ''}
         </Text>
-        <Muted theme={theme}>{phase.desc}</Muted>
-        {nextPhase && (
-          <>
-            <View style={{ marginTop: 8 }}>
-              <Bar theme={theme} ratio={(done - phase.from) / (nextPhase.from - phase.from)} color={theme.green} />
-            </View>
-            <Muted theme={theme} style={{ marginTop: 4, fontSize: 12 }}>
-              Phase {nextPhase.name} dans {nextPhase.from - done} séance{nextPhase.from - done > 1 ? 's' : ''}
-            </Muted>
-          </>
-        )}
-      </Card>
-
-      <Card theme={theme}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 16 }}>⚡ Mode express (environ 20 min)</Text>
-            <Muted theme={theme}>2 séries par exo. Pour les jours sans énergie : une séance courte vaut mieux que pas de séance.</Muted>
-          </View>
-          <Switch value={express} onValueChange={setExpress} />
-        </View>
-      </Card>
+        <Text style={{ color: theme.muted, fontSize: 13 }}> ⓘ</Text>
+      </Pressable>
 
       {SESSIONS.map((s) => {
         const blocks = effectiveBlocks(s, done, express);
-        const zones = [...new Set(blocks.map((b) => blockExercise(b, hasKb, state.settings.variants).zone))];
         const isNext = s.id === next.id;
+        const open = s.id === openId;
+        if (!open) {
+          return (
+            <Pressable key={s.id} onPress={() => setOpenId(s.id)} style={[styles.collapsed, { backgroundColor: theme.card, borderColor: theme.line }]}>
+              <Text style={{ fontSize: 22, marginRight: 10 }}>{s.emoji}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 16 }}>
+                  {s.id} · {s.name}
+                </Text>
+                <Muted theme={theme} style={{ fontSize: 13 }}>
+                  {s.minutes} min · {blocks.length} exercices{isNext ? ' · la prochaine' : ''}
+                </Muted>
+              </View>
+              <Text style={{ color: theme.muted, fontSize: 18 }}>›</Text>
+            </Pressable>
+          );
+        }
+        const zones = [...new Set(blocks.map((b) => blockExercise(b, hasKb, state.settings.variants).zone))];
         return (
-          <Card key={s.id} theme={theme} style={isNext ? { borderColor: theme.accent, borderWidth: 2 } : undefined}>
-            {isNext && <Text style={{ color: theme.accent, fontWeight: '900', fontSize: 12, letterSpacing: 1 }}>PROCHAINE</Text>}
-            <Text style={[styles.title, { color: theme.ink }]}>
+          <Card key={s.id} theme={theme} style={{ borderColor: theme.accent, borderWidth: 2 }}>
+            {isNext && <Text style={[styles.kicker, { color: theme.accent }]}>TA PROCHAINE SÉANCE</Text>}
+            <Text style={[styles.title, { color: theme.ink, fontSize: 22 }]}>
               {s.emoji} {s.id} · {s.name}
             </Text>
             <Muted theme={theme}>
-              {express ? 20 : s.minutes} min · {s.pitch}
+              {express ? '≈ 20' : s.minutes} min · {zones.map((z) => ZONES[z].label.replace('Haut : ', '')).join(', ').toLowerCase()}
             </Muted>
-            <View style={styles.chips}>
-              {zones.map((z) => (
-                <Chip key={z} theme={theme} label={`${ZONES[z].emoji} ${ZONES[z].label}`} />
-              ))}
+            <View style={{ marginTop: 10 }}>
+              {blocks.map((b, i) => {
+                const ex = blockExercise(b, hasKb, state.settings.variants);
+                return (
+                  <Pressable key={i} onPress={() => openSheet(ex.id)} style={styles.exLine}>
+                    <Text style={{ color: theme.muted, width: 22, fontWeight: '700' }}>{i + 1}</Text>
+                    <Text style={{ color: theme.ink, fontSize: 15, flex: 1 }}>{ex.name}</Text>
+                    <Text style={{ color: theme.muted, fontSize: 13 }}>
+                      {b.sets} × {b.min}-{b.max}
+                      {ex.kind === 'hold' ? ' s' : ''}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
-            {blocks.map((b, i) => {
-              const ex = blockExercise(b, hasKb, state.settings.variants);
-              return (
-                <Pressable key={i} onPress={() => openSheet(ex.id)} style={styles.exLine}>
-                  <Text style={{ color: theme.ink, fontSize: 14, flex: 1 }}>
-                    • {ex.name} : {b.sets} × {b.min}-{b.max}
-                    {ex.kind === 'hold' ? ' s' : ''}
-                    {ex.perSide ? ' /côté' : ''}
-                  </Text>
-                  <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '700' }}>fiche ›</Text>
-                </Pressable>
-              );
-            })}
-            <View style={{ marginTop: 12 }}>
-              <Btn theme={theme} kind={isNext ? 'primary' : 'ghost'} small label={`Commencer ${s.id}${express ? ' en express' : ''}`} onPress={() => start(s)} />
+            <Muted theme={theme} style={{ fontSize: 12, marginTop: 4 }}>
+              Touche un exercice pour voir comment le faire.
+            </Muted>
+            <View style={{ marginTop: 14 }}>
+              <Btn theme={theme} label={`C’est parti${express ? ' (express)' : ''}`} onPress={() => start(s)} />
             </View>
+            <Pressable onPress={() => setExpress((e) => !e)} style={styles.expressRow} accessibilityRole="switch" accessibilityState={{ checked: express }}>
+              <Text style={{ color: theme.ink, flex: 1 }}>
+                ⚡ Version express <Text style={{ color: theme.muted }}>(2 séries, pour les jours sans énergie)</Text>
+              </Text>
+              <Switch value={express} onValueChange={setExpress} />
+            </Pressable>
           </Card>
         );
       })}
@@ -211,8 +216,9 @@ function Running({
   theme, state, summary, onAdd, onUpdate, session, openSheet, chooseVariant,
 }: Props & { session: SessionTemplate; openSheet: (id: string) => void; chooseVariant: (ladder: string, id: string) => void }) {
   const draft = state.draft!;
-  const [warm, setWarm] = useState<Record<number, boolean>>({});
-  const [cool, setCool] = useState<Record<number, boolean>>({});
+  const [warmDone, setWarmDone] = useState(false);
+  const [warmOpen, setWarmOpen] = useState(false);
+  const [focus, setFocus] = useState<number | null>(null);
   const [pending, setPending] = useState<Record<string, number>>({});
   const [rest, setRest] = useState<{ until: number; total: number } | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -243,6 +249,11 @@ function Running({
     }
   }, [now, rest]);
 
+  const firstOpen = blocks.findIndex((b, bi) => (draft.sets[bi]?.values.length ?? 0) < b.sets);
+  const active = focus ?? (firstOpen === -1 ? null : firstOpen);
+  const allDone = firstOpen === -1;
+  const firstTime = targets.every((t) => !t.last);
+
   const elapsed = Math.floor((now - new Date(draft.startedAt).getTime()) / 60000);
   const doneSets = draft.sets.reduce((n, s) => n + s.values.length, 0);
   const totalSets = blocks.reduce((n, b) => n + b.sets, 0);
@@ -253,6 +264,7 @@ function Running({
   const validate = (bi: number, value: number, restSec: number) => {
     tap('medium');
     setDraft((sets) => sets.map((s, i) => (i === bi ? { ...s, values: [...s.values, value] } : s)));
+    if ((draft.sets[bi]?.values.length ?? 0) + 1 >= blocks[bi].sets) setFocus(null);
     restDone.current = false;
     setRest({ until: Date.now() + restSec * 1000, total: restSec });
   };
@@ -289,13 +301,30 @@ function Running({
           <Bar theme={theme} ratio={doneSets / totalSets} color={theme.lime} />
         </View>
 
-        <Card theme={theme}>
-          <H theme={theme} size={17}>🔥 Échauffement (5 min)</H>
-          <Muted theme={theme}>Prépare articulations et muscles, ça évite les petites blessures bêtes.</Muted>
-          {WARMUP.map((w, i) => (
-            <Check key={i} theme={theme} checked={!!warm[i]} label={w} onPress={() => setWarm((s) => ({ ...s, [i]: !s[i] }))} />
-          ))}
+        <Card theme={theme} style={warmDone ? { paddingVertical: 12 } : undefined}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Pressable onPress={() => setWarmDone((d) => !d)} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: warmDone }}>
+              <Text style={{ fontSize: 22, marginRight: 10 }}>{warmDone ? '✅' : '⬜️'}</Text>
+            </Pressable>
+            <Pressable style={{ flex: 1 }} onPress={() => setWarmOpen((o) => !o)}>
+              <Text style={{ color: warmDone ? theme.muted : theme.ink, fontWeight: '800', fontSize: 16 }}>Échauffement · 5 min</Text>
+            </Pressable>
+            <Pressable onPress={() => setWarmOpen((o) => !o)} hitSlop={8}>
+              <Text style={{ color: theme.accent, fontWeight: '700' }}>{warmOpen ? 'Masquer' : 'Voir'}</Text>
+            </Pressable>
+          </View>
+          {warmOpen &&
+            WARMUP.map((w, i) => (
+              <Text key={i} style={{ color: theme.ink, fontSize: 15, marginTop: 8, marginLeft: 32 }}>
+                {i + 1}. {w}
+              </Text>
+            ))}
         </Card>
+        {firstTime && (
+          <Muted theme={theme} style={{ marginBottom: 12, textAlign: 'center' }}>
+            Première fois : prends tes marques et garde 2 répétitions en réserve.
+          </Muted>
+        )}
 
         {blocks.map((b, bi) => {
           const log = draft.sets[bi] ?? { exerciseId: blockExercise(b, false).id, values: [] };
@@ -311,8 +340,21 @@ function Running({
           const step = ex.kind === 'hold' ? 5 : 1;
           const nb = neighbours(ex.id);
           const canSwap = log.values.length === 0 && ex.id !== b.kettlebellAlt;
+          if (bi !== active) {
+            return (
+              <Pressable key={bi} onPress={() => setFocus(bi)} style={[styles.collapsed, { backgroundColor: theme.card, borderColor: finished ? theme.green : theme.line }]}>
+                <Text style={{ fontSize: 18, width: 28 }}>{finished ? '✅' : log.values.length ? '◐' : '○'}</Text>
+                <Text style={{ color: finished ? theme.muted : theme.ink, fontWeight: '700', fontSize: 15, flex: 1 }} numberOfLines={1}>
+                  {ex.name}
+                </Text>
+                <Text style={{ color: theme.muted, fontSize: 13 }}>
+                  {finished ? log.values.join(' · ') + unit : `${log.values.length}/${b.sets}`}
+                </Text>
+              </Pressable>
+            );
+          }
           return (
-            <Card key={bi} theme={theme} style={finished ? { borderColor: theme.green, borderWidth: 2 } : undefined}>
+            <Card key={bi} theme={theme} style={{ borderColor: theme.accent, borderWidth: 2 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <Text style={[styles.title, { color: theme.ink, flex: 1 }]}>
                   {finished ? '✅ ' : ''}
@@ -332,11 +374,13 @@ function Running({
                   {side}
                   {t.weight ? ` à ${t.weight} kg` : ''}
                 </Text>
-                <Text style={{ color: theme.ink, fontSize: 13, marginTop: 2 }}>
-                  {t.last
-                    ? `La dernière fois : ${t.last.values.join(' · ')}${unit}${t.last.weight ? ` à ${t.last.weight} kg` : ''}`
-                    : 'Première fois : prends tes marques, garde 2 répétitions en réserve.'}
-                </Text>
+                {t.last && (
+                  <Text style={{ color: theme.ink, fontSize: 13, marginTop: 2 }}>
+                    La dernière fois : {t.last.values.join(' · ')}
+                    {unit}
+                    {t.last.weight ? ` à ${t.last.weight} kg` : ''}
+                  </Text>
+                )}
                 {t.levelUp && (
                   <Text style={{ color: theme.fire, fontSize: 13, fontWeight: '800', marginTop: 4 }}>
                     ⬆️ Tout au max la dernière fois ! {ex.load ? 'Monte la charge si tu peux' : 'Ralentis la descente'}
@@ -403,25 +447,35 @@ function Running({
                   {unit})
                 </Text>
               )}
-              {!finished && <Muted theme={theme} style={{ fontSize: 12, marginTop: 6 }}>Repos après la série : {b.rest} s</Muted>}
+              {finished && (
+                <Pressable onPress={() => setFocus(null)} style={{ marginTop: 10 }}>
+                  <Text style={{ color: theme.accent, fontWeight: '800' }}>Continuer ›</Text>
+                </Pressable>
+              )}
             </Card>
           );
         })}
 
-        <Card theme={theme}>
-          <H theme={theme} size={17}>🧘 Retour au calme (3 min)</H>
-          <Muted theme={theme}>Les étirements ne préviennent pas vraiment les blessures, mais ça fait du bien et ça marque la fin de séance.</Muted>
-          {session.cooldown.map((w, i) => (
-            <Check key={i} theme={theme} checked={!!cool[i]} label={w} onPress={() => setCool((s) => ({ ...s, [i]: !s[i] }))} />
-          ))}
-        </Card>
+        {allDone && (
+          <Card theme={theme}>
+            <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 16 }}>🧘 Retour au calme · 3 min</Text>
+            {session.cooldown.map((w, i) => (
+              <Text key={i} style={{ color: theme.ink, fontSize: 15, marginTop: 8 }}>
+                {i + 1}. {w}
+              </Text>
+            ))}
+          </Card>
+        )}
 
-        <Btn theme={theme} label="Terminer la séance 🎉" kind="lime" onPress={finish} />
-        <View style={{ height: 10 }} />
-        <Btn theme={theme} small kind="ghost" label="Abandonner" onPress={abandon} />
-        <Muted theme={theme} style={{ textAlign: 'center', marginTop: 12 }}>
-          Fatigué ? Termine maintenant : une demi-séance compte.
-        </Muted>
+        <Btn theme={theme} label={allDone ? 'Terminer la séance 🎉' : 'Terminer maintenant'} kind={allDone ? 'lime' : 'ghost'} onPress={finish} />
+        {!allDone && (
+          <Muted theme={theme} style={{ textAlign: 'center', marginTop: 8 }}>
+            Fatigué ? Une demi-séance compte.
+          </Muted>
+        )}
+        <Pressable onPress={abandon} style={{ alignSelf: 'center', marginTop: 16, padding: 8 }}>
+          <Text style={{ color: theme.muted, textDecorationLine: 'underline' }}>Abandonner sans enregistrer</Text>
+        </Pressable>
       </ScrollView>
 
       {rest && (
@@ -466,5 +520,9 @@ const styles = StyleSheet.create({
   target: { borderRadius: 14, padding: 12, marginTop: 10 },
   row: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   check: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginLeft: 10 },
+  collapsed: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, borderWidth: 1, paddingVertical: 14, paddingHorizontal: 16, marginBottom: 10 },
+  phase: { flexDirection: 'row', alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginTop: 6, marginBottom: 14 },
+  kicker: { fontWeight: '900', fontSize: 12, letterSpacing: 1 },
+  expressRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
   rest: { position: 'absolute', left: 12, right: 12, bottom: 12, borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center' },
 });

@@ -42,6 +42,8 @@ export interface Settings {
   pauseEau: boolean;
   /** échelle de variantes -> exercice choisi */
   variants: Record<string, string>;
+  /** poids de corps en kg (pour la cible de protéines) */
+  bodyKg: number;
 }
 
 export interface Draft {
@@ -69,6 +71,7 @@ export const DEFAULT_SETTINGS: Settings = {
   kettlebellKg: null,
   pauseEau: true,
   variants: {},
+  bodyKg: 65,
 };
 
 export const EMPTY_STATE: AppState = { activities: [], settings: DEFAULT_SETTINGS, rerolls: {}, draft: null };

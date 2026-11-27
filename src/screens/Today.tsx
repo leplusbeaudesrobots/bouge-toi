@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NewActivity, Tab } from '../../App';
 import { ExerciseSheet } from '../components/ExerciseSheet';
-import { Bar, Btn, Card, H, Muted, Stepper } from '../components/ui';
-import { addDays, daysBetween, formatLongDate } from '../dates';
+import { Bar, Btn, Card, Muted, Stepper } from '../components/ui';
+import { addDays, daysBetween, formatLongDate, parseKey } from '../dates';
 import { JOKERS_MAX, JOURS_POUR_JOKER, miniOfDay, nextRun, nextSession, type Summary } from '../logic';
 import { accueil } from '../messages';
 import { EXERCISES } from '../program';
@@ -29,6 +29,7 @@ export function TodayScreen({ theme, state, summary, today, onAdd, onUpdate, onG
   const ex = EXERCISES[pick.def.exerciseId];
   const [amount, setAmount] = useState<number | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
+  const [again, setAgain] = useState(false);
   const shown = amount ?? pick.amount;
   const minisToday = state.activities.filter((a) => a.date === today && a.type === 'mini').length;
 
@@ -38,6 +39,9 @@ export function TodayScreen({ theme, state, summary, today, onAdd, onUpdate, onG
   const { level, streak, week } = summary;
   const session = nextSession(state.activities);
   const run = nextRun(state.activities, today);
+  const unit = ex.kind === 'hold' ? ' s' : ex.perSide ? ' /côté' : '';
+  const dow = (parseKey(today).getDay() + 6) % 7;
+
   const lastWeek = useMemo(() => {
     const from = addDays(week.start, -7);
     const acts = state.activities.filter((a) => a.date >= from && a.date < week.start);
@@ -48,121 +52,129 @@ export function TodayScreen({ theme, state, summary, today, onAdd, onUpdate, onG
       km: acts.reduce((n, a) => n + (a.type === 'course' ? a.km : 0), 0),
     };
   }, [state.activities, week.start]);
-  const unit = ex.kind === 'hold' ? ' s' : ex.perSide ? ' /côté' : '';
+
+  const showMini = !streak.todayActive || again;
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Muted theme={theme}>{formatLongDate()}</Muted>
-          <H theme={theme} size={26}>Bouge-toi</H>
+          <Text style={[styles.hello, { color: theme.ink }]}>{accueil(gap, streak.todayActive, today.length + rerolls)}</Text>
         </View>
-        <Pressable onPress={onSettings} accessibilityRole="button" accessibilityLabel="Réglages" hitSlop={12}>
-          <Text style={{ fontSize: 26 }}>⚙️</Text>
+        <Pressable onPress={onSettings} accessibilityRole="button" accessibilityLabel="Réglages" hitSlop={12} style={styles.gear}>
+          <Text style={{ fontSize: 22 }}>⚙️</Text>
         </Pressable>
       </View>
 
-      {/* Niveau */}
-      <Card theme={theme} style={{ backgroundColor: theme.accent, borderColor: theme.accent }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700', opacity: 0.85 }}>Niveau {level.level}</Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 13, opacity: 0.85 }}>
-            {level.into} / {level.span} XP
-          </Text>
+      <Pressable onPress={() => onGo('progress')} style={styles.levelRow} accessibilityRole="button" accessibilityLabel={`Niveau ${level.level}, ${level.title}`}>
+        <View style={[styles.levelBadge, { backgroundColor: theme.accent }]}>
+          <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 15 }}>{level.level}</Text>
         </View>
-        <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '900', marginVertical: 6 }}>{level.title}</Text>
-        <Bar theme={{ ...theme, off: 'rgba(255,255,255,0.25)' }} ratio={level.into / level.span} color={theme.lime} height={12} />
-      </Card>
-
-      <Text style={[styles.hello, { color: theme.ink }]}>{accueil(gap, streak.todayActive, today.length + rerolls)}</Text>
-
-      {/* Mini du jour */}
-      <Card theme={theme} style={{ borderColor: streak.todayActive ? theme.green : theme.lime, borderWidth: 2 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ color: theme.muted, fontWeight: '800', fontSize: 13, letterSpacing: 1 }}>
-            {minisToday ? `MINI FAIT ✓ ${minisToday > 1 ? `×${minisToday}` : ''}` : 'MINI DU JOUR'}
-          </Text>
-          {rerolls < 1 && (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={10}
-              onPress={() => {
-                setAmount(null);
-                onUpdate((s) => ({ ...s, rerolls: { ...s.rerolls, [today]: rerolls + 1 } }));
-              }}
-            >
-              <Text style={{ color: theme.accent, fontWeight: '800' }}>🎲 Relancer</Text>
-            </Pressable>
-          )}
-        </View>
-        <View style={{ alignItems: 'center', marginVertical: 12 }}>
-          <Text style={{ fontSize: 48 }}>{pick.def.emoji}</Text>
-          <Text style={{ color: theme.ink, fontSize: 24, fontWeight: '900', textAlign: 'center', marginTop: 4 }}>{ex.name}</Text>
-          <Muted theme={theme} style={{ textAlign: 'center', marginTop: 4 }}>
-            {ex.steps[0]}
-          </Muted>
-          <Pressable onPress={() => setSheet(ex.id)} hitSlop={8} style={{ marginTop: 6 }}>
-            <Text style={{ color: theme.accent, fontWeight: '800' }}>📖 Comment faire ?</Text>
-          </Pressable>
-          <View style={{ marginTop: 14 }}>
-            <Stepper theme={theme} value={shown} onChange={setAmount} step={ex.kind === 'hold' ? 5 : 1} min={1} suffix={unit} big />
+        <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+            <Text style={{ color: theme.ink, fontWeight: '800' }}>{level.title}</Text>
+            <Text style={{ color: theme.muted, fontSize: 12 }}>
+              {level.span - level.into} XP avant niv. {level.level + 1}
+            </Text>
           </View>
-          {summary.records[ex.id] && (
-            <Muted theme={theme} style={{ marginTop: 6 }}>
-              Ton record : {summary.records[ex.id].value}
-              {ex.kind === 'hold' ? ' s' : ''}
-            </Muted>
-          )}
+          <Bar theme={theme} ratio={level.into / level.span} color={theme.accent} height={8} />
         </View>
-        <Btn
-          theme={theme}
-          kind={minisToday ? 'ghost' : 'lime'}
-          label={minisToday ? 'J’en refais un (+5 XP)' : 'Fait ! (+10 XP)'}
-          onPress={() => {
-            onAdd({ type: 'mini', exerciseId: ex.id, amount: shown });
-            setAmount(null);
-          }}
-        />
-      </Card>
+      </Pressable>
 
-      {/* Série + jokers */}
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Card theme={theme} style={{ flex: 1 }}>
-          <Text style={{ fontSize: 30 }}>🔥</Text>
-          <Text style={[styles.big, { color: theme.ink }]}>{streak.streak}</Text>
-          <Muted theme={theme}>jour{streak.streak > 1 ? 's' : ''} de série · record {streak.best}</Muted>
+      {showMini ? (
+        <Card theme={theme} style={{ borderColor: theme.lime, borderWidth: 2, paddingTop: 14 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={[styles.kicker, { color: theme.muted }]}>{again ? 'UN DE PLUS ?' : 'MINI DU JOUR · 2 MIN'}</Text>
+            {rerolls < 1 && !again && (
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={12}
+                onPress={() => {
+                  setAmount(null);
+                  onUpdate((s) => ({ ...s, rerolls: { ...s.rerolls, [today]: rerolls + 1 } }));
+                }}
+              >
+                <Text style={{ color: theme.accent, fontWeight: '800' }}>🎲 Autre</Text>
+              </Pressable>
+            )}
+          </View>
+          <Pressable onPress={() => setSheet(ex.id)} style={{ alignItems: 'center', marginTop: 8 }} accessibilityHint="Ouvre la fiche de l’exercice">
+            <Text style={{ fontSize: 44 }}>{pick.def.emoji}</Text>
+            <Text style={[styles.miniName, { color: theme.ink }]}>{ex.name}</Text>
+            <Text style={{ color: theme.accent, fontWeight: '700', marginTop: 2 }}>Comment faire ?</Text>
+          </Pressable>
+          <View style={{ alignItems: 'center', marginVertical: 14 }}>
+            <Stepper theme={theme} value={shown} onChange={setAmount} step={ex.kind === 'hold' ? 5 : 1} min={1} suffix={unit} big />
+            {summary.records[ex.id] && (
+              <Muted theme={theme} style={{ marginTop: 4, fontSize: 13 }}>
+                Record : {summary.records[ex.id].value}
+                {ex.kind === 'hold' ? ' s' : ''}
+              </Muted>
+            )}
+          </View>
+          <Btn
+            theme={theme}
+            kind="lime"
+            label={again ? 'Fait ! (+5 XP)' : 'Fait ! (+10 XP)'}
+            onPress={() => {
+              onAdd({ type: 'mini', exerciseId: ex.id, amount: shown });
+              setAmount(null);
+              setAgain(false);
+            }}
+          />
         </Card>
-        <Card theme={theme} style={{ flex: 1 }}>
-          <Text style={{ fontSize: 30 }}>🃏</Text>
-          <Text style={[styles.big, { color: theme.ink }]}>
-            {streak.jokers}/{JOKERS_MAX}
-          </Text>
-          <Muted theme={theme}>
-            jokers · prochain dans {JOURS_POUR_JOKER - streak.jokerProgress} j actifs
-          </Muted>
+      ) : (
+        <Card theme={theme} style={{ backgroundColor: theme.greenSoft, borderColor: theme.green }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ fontSize: 34, marginRight: 12 }}>✅</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: theme.ink, fontWeight: '900', fontSize: 18 }}>Journée validée</Text>
+              <Muted theme={theme}>{minisToday > 1 ? `${minisToday} minis aujourd’hui.` : 'Tout le reste est du bonus.'}</Muted>
+            </View>
+            <Pressable onPress={() => setAgain(true)} hitSlop={10}>
+              <Text style={{ color: theme.accent, fontWeight: '800' }}>+ un mini</Text>
+            </Pressable>
+          </View>
         </Card>
-      </View>
-      <Muted theme={theme} style={{ marginTop: -6, marginBottom: 14, textAlign: 'center' }}>
-        Un jour sans rien ? Un joker te couvre automatiquement. Les jours de repos sont prévus.
-      </Muted>
+      )}
 
-      {/* Semaine */}
       <Card theme={theme}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ fontSize: 26 }}>🔥</Text>
+          <Text style={[styles.big, { color: theme.ink }]}> {streak.streak}</Text>
+          <Text style={{ color: theme.muted, marginLeft: 6, flex: 1 }}>jour{streak.streak > 1 ? 's' : ''} de suite</Text>
+          <Pressable
+            hitSlop={10}
+            onPress={() =>
+              Alert.alert(
+                '🃏 Jokers',
+                `Un jour sans rien ? Un joker couvre ta série automatiquement. Tu en gagnes un tous les ${JOURS_POUR_JOKER} jours actifs (${JOKERS_MAX} max). Prochain dans ${JOURS_POUR_JOKER - streak.jokerProgress} jour(s) actif(s).`,
+              )
+            }
+            style={[styles.jokers, { backgroundColor: theme.goldSoft }]}
+          >
+            <Text style={{ color: theme.ink, fontWeight: '800' }}>
+              🃏 {streak.jokers}/{JOKERS_MAX}
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={[styles.sep, { backgroundColor: theme.line }]} />
+
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <H theme={theme} size={18}>Cette semaine</H>
-          <Text style={{ color: week.count >= week.goal ? theme.green : theme.accent, fontWeight: '900', fontSize: 18 }}>
-            {week.count}/{week.goal} séances {week.count >= week.goal ? '✓' : ''}
+          <Text style={{ color: theme.ink, fontWeight: '800' }}>Cette semaine</Text>
+          <Text style={{ color: week.count >= week.goal ? theme.green : theme.muted, fontWeight: '800' }}>
+            {week.count}/{week.goal} séances{week.count >= week.goal ? ' ✓' : ''}
           </Text>
         </View>
         <View style={styles.week}>
           {Object.entries(week.days).map(([d, types], i) => {
             const real = types.filter((t) => t !== 'mini');
-            const status = streak.status[d];
             const isToday = d === today;
-            const emoji = real.includes('muscu') ? '🏋️' : real.includes('course') ? '👟' : real.includes('natation') ? '🐬' : types.length ? '🍬' : status === 'joker' ? '🃏' : '';
+            const emoji = real.includes('muscu') ? '🏋️' : real.includes('course') ? '👟' : real.includes('natation') ? '🐬' : types.length ? '•' : streak.status[d] === 'joker' ? '🃏' : '';
             return (
               <View key={d} style={{ alignItems: 'center', flex: 1 }}>
-                <Text style={{ color: isToday ? theme.accent : theme.muted, fontWeight: '800', fontSize: 12 }}>{JOURS[i]}</Text>
                 <View
                   style={[
                     styles.dayDot,
@@ -172,74 +184,79 @@ export function TodayScreen({ theme, state, summary, today, onAdd, onUpdate, onG
                     },
                   ]}
                 >
-                  <Text style={{ fontSize: 16 }}>{emoji}</Text>
+                  <Text style={{ fontSize: emoji === '•' ? 22 : 15, color: theme.green, fontWeight: '900' }}>{emoji}</Text>
                 </View>
+                <Text style={{ color: isToday ? theme.accent : theme.muted, fontWeight: '700', fontSize: 11, marginTop: 3 }}>{JOURS[i]}</Text>
               </View>
             );
           })}
         </View>
-        {week.count > week.goal && <Muted theme={theme}>Bonus : {week.count - week.goal} séance(s) en plus de l’objectif 🌟</Muted>}
-      </Card>
-
-      {lastWeek.total > 0 && (
-        <Card theme={theme} style={{ backgroundColor: theme.limeSoft, borderColor: theme.lime }}>
-          <Text style={{ color: theme.ink, fontWeight: '900', fontSize: 16 }}>📬 Semaine dernière</Text>
-          <Text style={{ color: theme.ink, fontSize: 15, marginTop: 4 }}>
-            {[
-              lastWeek.real ? `${lastWeek.real} séance${lastWeek.real > 1 ? 's' : ''}` : null,
-              lastWeek.minis ? `${lastWeek.minis} mini${lastWeek.minis > 1 ? 's' : ''}` : null,
-              lastWeek.km ? `${lastWeek.km.toFixed(1).replace('.', ',')} km` : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-          <Muted theme={theme}>
-            {lastWeek.real >= week.goal ? 'Objectif tenu, bravo. On continue pareil.' : 'Chaque semaine est une nouvelle partie. Celle-ci commence maintenant.'}
+        {dow <= 1 && lastWeek.total > 0 && (
+          <Muted theme={theme} style={{ marginTop: 8, fontSize: 13 }}>
+            Semaine dernière : {lastWeek.real} séance{lastWeek.real > 1 ? 's' : ''}, {lastWeek.minis} mini{lastWeek.minis > 1 ? 's' : ''}
+            {lastWeek.km ? `, ${lastWeek.km.toFixed(1).replace('.', ',')} km` : ''}.
+            {lastWeek.real >= week.goal ? ' Objectif tenu 👏' : ' Nouvelle semaine, nouvelle partie.'}
           </Muted>
-        </Card>
-      )}
+        )}
+      </Card>
 
-      {/* Prochaines étapes */}
-      <Card theme={theme}>
-        <Muted theme={theme}>PROCHAINE SÉANCE</Muted>
-        <Text style={[styles.next, { color: theme.ink }]}>
-          {session.emoji} {session.id} · {session.name}
-        </Text>
-        <Muted theme={theme}>
-          {session.minutes} min · {session.pitch}
-        </Muted>
-        <View style={{ marginTop: 10 }}>
-          <Btn theme={theme} small label={state.draft ? 'Reprendre la séance en cours' : 'Voir la séance'} onPress={() => onGo('workout')} />
-        </View>
+      <Text style={[styles.kicker, { color: theme.muted, marginTop: 4, marginBottom: 8 }]}>ENVIE D’UNE VRAIE SÉANCE ?</Text>
+      <Card theme={theme} style={{ paddingVertical: 4 }}>
+        <NextRow
+          theme={theme}
+          emoji={session.emoji}
+          title={`Séance ${session.id} · ${session.name}`}
+          sub={state.draft ? 'En cours : reprends où tu en étais' : `${session.minutes} min, ou 20 min en express`}
+          onPress={() => onGo('workout')}
+        />
+        <View style={[styles.sep, { backgroundColor: theme.line, marginVertical: 0 }]} />
+        <NextRow
+          theme={theme}
+          emoji={run.pause ? '🚦' : run.step.emoji}
+          title={run.pause ? 'Course en pause' : `${run.step.name} · ${run.minutes} min`}
+          sub={run.pause ? `Encore ${run.pause.days} j de repos conseillé` : `Sortie ${run.index + 1} du plan course`}
+          onPress={() => onGo('run')}
+        />
       </Card>
-      <Card theme={theme}>
-        <Muted theme={theme}>PROCHAINE COURSE</Muted>
-        <Text style={[styles.next, { color: theme.ink }]}>
-          {run.pause ? '🚦 Pause course conseillée' : `${run.step.emoji} ${run.step.name} · ${run.minutes} min`}
-        </Text>
-        <Muted theme={theme}>
-          {run.pause
-            ? `Douleur forte la dernière fois : encore ${run.pause.days} j sans courir.`
-            : run.note ?? `Étape ${run.index + 1} du plan · bloc ${run.bloc.name}`}
-        </Muted>
-        <View style={{ marginTop: 10 }}>
-          <Btn theme={theme} small kind="ghost" label="Saisir une course" onPress={() => onGo('run')} />
-        </View>
-      </Card>
-      <Muted theme={theme} style={{ textAlign: 'center', marginBottom: 20 }}>
-        Repère : 2 séances par semaine, c’est déjà très bien.
-      </Muted>
+
       <ExerciseSheet theme={theme} exerciseId={sheet} record={sheet ? summary.records[sheet] : undefined} onClose={() => setSheet(null)} onOpen={setSheet} />
     </ScrollView>
   );
 }
 
+function NextRow({ theme, emoji, title, sub, onPress }: { theme: Theme; emoji: string; title: string; sub: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={styles.nextRow} accessibilityRole="button">
+      <View style={[styles.nextIcon, { backgroundColor: theme.accentSoft }]}>
+        <Text style={{ fontSize: 20 }}>{emoji}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 16 }} numberOfLines={1}>
+          {title}
+        </Text>
+        <Muted theme={theme} style={{ fontSize: 13 }}>
+          {sub}
+        </Muted>
+      </View>
+      <Text style={{ color: theme.accent, fontSize: 22, fontWeight: '700' }}>›</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 32 },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
-  hello: { fontSize: 17, fontWeight: '700', marginBottom: 12, marginTop: 2 },
-  big: { fontSize: 32, fontWeight: '900', marginTop: 2 },
-  week: { flexDirection: 'row', marginTop: 12, marginBottom: 6 },
-  dayDot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginTop: 4, borderWidth: 2 },
-  next: { fontSize: 19, fontWeight: '900', marginVertical: 4 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
+  gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
+  hello: { fontSize: 22, fontWeight: '900', letterSpacing: -0.3, marginTop: 2 },
+  levelRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16, gap: 12 },
+  levelBadge: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  kicker: { fontWeight: '800', fontSize: 12, letterSpacing: 1 },
+  miniName: { fontSize: 26, fontWeight: '900', textAlign: 'center', marginTop: 4, letterSpacing: -0.3 },
+  big: { fontSize: 26, fontWeight: '900' },
+  jokers: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  sep: { height: 1, marginVertical: 14 },
+  week: { flexDirection: 'row', marginTop: 10 },
+  dayDot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  nextRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12 },
+  nextIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

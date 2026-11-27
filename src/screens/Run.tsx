@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { NewActivity } from '../../App';
 import { Bar, Bars, Btn, Card, Chip, H, Muted } from '../components/ui';
 import { formatShortDate } from '../dates';
@@ -37,6 +37,8 @@ export function RunScreen({ theme, state, summary, today, onAdd }: Props) {
   const [pain, setPain] = useState(0);
   const [warm, setWarm] = useState<Record<number, boolean>>({});
   const [showPlan, setShowPlan] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const [warmOpen, setWarmOpen] = useState(false);
   const [showTips, setShowTips] = useState(false);
   const [swimMin, setSwimMin] = useState('');
   const [swimM, setSwimM] = useState('');
@@ -69,19 +71,13 @@ export function RunScreen({ theme, state, summary, today, onAdd }: Props) {
   return (
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <H theme={theme} size={26}>Course</H>
-      <Muted theme={theme} style={{ marginBottom: 14 }}>
-        Un plan en 26 étapes qui avance à chaque sortie, pas au calendrier. 1 ou 2 sorties par semaine, il s’adapte.
-      </Muted>
-
-      <Card theme={theme} style={{ backgroundColor: theme.goldSoft, borderColor: theme.gold }}>
-        <Muted theme={theme}>OBJECTIF DU MOMENT</Muted>
-        <Text style={[styles.title, { color: theme.ink }]}>🎯 {goal.label}</Text>
-        <Bar theme={theme} ratio={goalRatio} color={theme.gold} />
-        <Muted theme={theme} style={{ marginTop: 6 }}>
-          {run.fiveK ? `Meilleur temps sur 5 km : ${formatMinutes(run.fiveK)}` : 'Pas encore de sortie de 5 km enregistrée.'}
-          {run.pace ? ` · meilleure allure ${formatPace(run.pace)} /km` : ''}
-        </Muted>
-      </Card>
+      <View style={[styles.goal, { backgroundColor: theme.goldSoft }]}>
+        <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 14, flex: 1 }}>🎯 {goal.label}</Text>
+        <Text style={{ color: theme.muted, fontSize: 13 }}>{run.fiveK ? `record ${formatMinutes(run.fiveK)}` : 'pas encore de 5 km'}</Text>
+      </View>
+      <View style={{ marginTop: -8, marginBottom: 14, paddingHorizontal: 4 }}>
+        <Bar theme={theme} ratio={goalRatio} color={theme.gold} height={6} />
+      </View>
 
       {sugg.pause ? (
         <Card theme={theme} style={{ borderColor: theme.fire, borderWidth: 2 }}>
@@ -121,9 +117,26 @@ export function RunScreen({ theme, state, summary, today, onAdd }: Props) {
             Bloc {sugg.bloc.name} : {sugg.bloc.goal.toLowerCase()}
           </Muted>
         </View>
-        <Pressable onPress={() => setShowPlan((s) => !s)} style={{ marginTop: 10 }}>
-          <Text style={{ color: theme.accent, fontWeight: '800' }}>{showPlan ? 'Masquer le plan ▲' : 'Voir tout le plan ▼'}</Text>
+        <Pressable onPress={() => setWarmOpen((o) => !o)} style={{ marginTop: 12 }}>
+          <Text style={{ color: theme.accent, fontWeight: '800' }}>🔥 Échauffement avant de partir {warmOpen ? '▲' : '▼'}</Text>
         </Pressable>
+        {warmOpen &&
+          RUN_WARMUP.map((w, i) => (
+            <Text key={i} style={{ color: theme.ink, fontSize: 14, marginTop: 6 }}>
+              {i + 1}. {w}
+            </Text>
+          ))}
+        <View style={{ marginTop: 14 }}>
+          <Btn theme={theme} kind="lime" label="J’ai couru ✓" onPress={() => { setLibre(false); setLogOpen(true); }} />
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }}>
+          <Pressable onPress={() => setShowPlan((s) => !s)} hitSlop={8}>
+            <Text style={{ color: theme.accent, fontWeight: '700' }}>{showPlan ? 'Masquer le plan' : 'Voir tout le plan'}</Text>
+          </Pressable>
+          <Pressable onPress={() => { setLibre(true); setLogOpen(true); }} hitSlop={8}>
+            <Text style={{ color: theme.muted, fontWeight: '700' }}>Sortie hors plan</Text>
+          </Pressable>
+        </View>
         {showPlan &&
           RUN_PLAN.map((b, bi) => (
             <View key={bi} style={{ marginTop: 10 }}>
@@ -145,22 +158,85 @@ export function RunScreen({ theme, state, summary, today, onAdd }: Props) {
       </Card>
 
       <Card theme={theme}>
-        <H theme={theme} size={17}>🔥 Échauffement avant de partir</H>
-        {RUN_WARMUP.map((w, i) => (
-          <Pressable key={i} onPress={() => setWarm((s) => ({ ...s, [i]: !s[i] }))} style={styles.check}>
-            <Text style={{ fontSize: 18, marginRight: 8 }}>{warm[i] ? '✅' : '⬜️'}</Text>
-            <Text style={{ color: warm[i] ? theme.muted : theme.ink, fontSize: 15, flexShrink: 1 }}>{w}</Text>
-          </Pressable>
-        ))}
+        <Pressable onPress={() => setShowTips((s) => !s)} style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <H theme={theme} size={18}>🛡️ Courir sans se blesser</H>
+          <Text style={{ color: theme.accent, marginLeft: 'auto', fontSize: 18 }}>{showTips ? '▲' : '▼'}</Text>
+        </Pressable>
+        {showTips &&
+          RUN_TIPS.map((t) => (
+            <View key={t.title} style={{ marginTop: 12 }}>
+              <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 15 }}>
+                {t.emoji} {t.title}
+              </Text>
+              <Text style={{ color: theme.ink, fontSize: 14, lineHeight: 20, marginTop: 2 }}>{t.text}</Text>
+            </View>
+          ))}
       </Card>
 
+      {last.length > 1 && (
+        <Card theme={theme}>
+          <H theme={theme} size={18}>Tes dernières sorties (km)</H>
+          <View style={{ marginTop: 10 }}>
+            <Bars theme={theme} values={last.map((r) => r.km)} labels={last.map((r) => formatShortDate(r.date))} />
+          </View>
+          {last.filter((r) => r.km >= 3).length > 1 && (
+            <>
+              <Muted theme={theme} style={{ marginTop: 14 }}>Vitesse (km/h), plus c’est haut mieux c’est</Muted>
+              <Bars theme={theme} color={theme.fire} values={last.filter((r) => r.km >= 3).map((r) => Math.round((r.km / r.minutes) * 600) / 10)} />
+            </>
+          )}
+        </Card>
+      )}
+
+      {state.settings.pauseEau ? (
+        <Muted theme={theme} style={{ textAlign: 'center', marginTop: 4 }}>
+          🐬 Natation en pause le temps de la cicatrisation (réglages).
+        </Muted>
+      ) : (
       <Card theme={theme}>
-        <H theme={theme} size={18}>Saisir ma sortie</H>
-        <View style={styles.chips}>
-          <Chip theme={theme} label={`${step.emoji} Étape ${sugg.index + 1} du plan`} active={!libre} onPress={() => setLibre(false)} />
-          <Chip theme={theme} label="🌀 Sortie libre" active={libre} onPress={() => setLibre(true)} />
+        <H theme={theme} size={18}>🐬 Natation</H>
+        {(
+          <>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Muted theme={theme}>Durée (min)</Muted>
+                {input(swimMin, setSwimMin, '30')}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Muted theme={theme}>Distance (m)</Muted>
+                {input(swimM, setSwimM, '800')}
+              </View>
+            </View>
+            <View style={{ marginTop: 12 }}>
+              <Btn
+                theme={theme}
+                kind="ghost"
+                label="Enregistrer la nage"
+                disabled={!num(swimMin)}
+                onPress={() => {
+                  onAdd({ type: 'natation', minutes: num(swimMin), meters: num(swimM) });
+                  setSwimMin('');
+                  setSwimM('');
+                }}
+              />
+            </View>
+          </>
+        )}
+      </Card>
+      )}
+      <Modal visible={logOpen} animationType="slide" transparent onRequestClose={() => setLogOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setLogOpen(false)} />
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.sheet, { backgroundColor: theme.card }]}>
+        <ScrollView keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <H theme={theme} size={22}>{libre ? 'Sortie hors plan' : `${step.emoji} ${step.name}`}</H>
+          <Pressable onPress={() => setLogOpen(false)} hitSlop={12} style={{ marginLeft: 'auto' }} accessibilityLabel="Fermer">
+            <Text style={{ fontSize: 24, color: theme.muted }}>✕</Text>
+          </Pressable>
         </View>
-        {libre && <Muted theme={theme} style={{ marginBottom: 8 }}>Une sortie libre compte pour l’XP et les records, mais ne fait pas avancer le plan.</Muted>}
+        <Muted theme={theme} style={{ marginBottom: 10, marginTop: 2 }}>
+          {libre ? 'Compte pour l’XP et les records, sans faire avancer le plan.' : `Sortie ${sugg.index + 1} du plan. Recopie les chiffres de ton appli de course.`}
+        </Muted>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Muted theme={theme}>Durée (min)</Muted>
@@ -215,77 +291,13 @@ export function RunScreen({ theme, state, summary, today, onAdd }: Props) {
             setKm('');
             setPain(0);
             setFeel(2);
-            setWarm({});
+            setLogOpen(false);
           }}
         />
-      </Card>
+        </ScrollView>
+        </KeyboardAvoidingView>
+      </Modal>
 
-      <Card theme={theme}>
-        <Pressable onPress={() => setShowTips((s) => !s)} style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <H theme={theme} size={18}>🛡️ Courir sans se blesser</H>
-          <Text style={{ color: theme.accent, marginLeft: 'auto', fontSize: 18 }}>{showTips ? '▲' : '▼'}</Text>
-        </Pressable>
-        {showTips &&
-          RUN_TIPS.map((t) => (
-            <View key={t.title} style={{ marginTop: 12 }}>
-              <Text style={{ color: theme.ink, fontWeight: '800', fontSize: 15 }}>
-                {t.emoji} {t.title}
-              </Text>
-              <Text style={{ color: theme.ink, fontSize: 14, lineHeight: 20, marginTop: 2 }}>{t.text}</Text>
-            </View>
-          ))}
-      </Card>
-
-      {last.length > 1 && (
-        <Card theme={theme}>
-          <H theme={theme} size={18}>Tes dernières sorties (km)</H>
-          <View style={{ marginTop: 10 }}>
-            <Bars theme={theme} values={last.map((r) => r.km)} labels={last.map((r) => formatShortDate(r.date))} />
-          </View>
-          {last.filter((r) => r.km >= 3).length > 1 && (
-            <>
-              <Muted theme={theme} style={{ marginTop: 14 }}>Vitesse (km/h), plus c’est haut mieux c’est</Muted>
-              <Bars theme={theme} color={theme.fire} values={last.filter((r) => r.km >= 3).map((r) => Math.round((r.km / r.minutes) * 600) / 10)} />
-            </>
-          )}
-        </Card>
-      )}
-
-      <Card theme={theme} style={state.settings.pauseEau ? { opacity: 0.75 } : undefined}>
-        <H theme={theme} size={18}>🐬 Natation</H>
-        {state.settings.pauseEau ? (
-          <Muted theme={theme} style={{ marginTop: 4 }}>
-            Pause eau activée (piercing ou tatouage qui cicatrise). Rien ne se perd : course et muscu prennent le relais. Désactive-la dans les
-            réglages quand ton pierceur ou tatoueur te donne le feu vert.
-          </Muted>
-        ) : (
-          <>
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Muted theme={theme}>Durée (min)</Muted>
-                {input(swimMin, setSwimMin, '30')}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Muted theme={theme}>Distance (m)</Muted>
-                {input(swimM, setSwimM, '800')}
-              </View>
-            </View>
-            <View style={{ marginTop: 12 }}>
-              <Btn
-                theme={theme}
-                kind="ghost"
-                label="Enregistrer la nage"
-                disabled={!num(swimMin)}
-                onPress={() => {
-                  onAdd({ type: 'natation', minutes: num(swimMin), meters: num(swimM) });
-                  setSwimMin('');
-                  setSwimM('');
-                }}
-              />
-            </View>
-          </>
-        )}
-      </Card>
     </ScrollView>
   );
 }
@@ -297,5 +309,8 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 20, fontWeight: '800', marginTop: 4 },
   choices: { flexDirection: 'row', gap: 8, marginTop: 6, marginBottom: 4 },
   choice: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 14, borderWidth: 2 },
+  goal: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, marginTop: 8, marginBottom: 14 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(10,6,20,0.45)' },
+  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: 32, maxHeight: '90%' },
   check: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
 });
