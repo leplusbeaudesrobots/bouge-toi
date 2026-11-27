@@ -106,10 +106,10 @@ export function RunScreen({ theme, state, summary, today, onAdd }: Props) {
         ))}
         <Muted theme={theme} style={{ marginTop: 6 }}>
           {step.kind === 'facile'
-            ? 'La plupart des sorties doivent être faciles : c’est ce qui construit l’endurance sans te blesser.'
+            ? 'Lent, c’est voulu : c’est comme ça qu’on gagne en endurance sans se blesser.'
             : step.kind === 'chrono'
-              ? 'Le test pour voir le chemin parcouru. Départ prudent, accélère seulement si tu te sens bien.'
-              : '« Vite » veut dire soutenu mais contrôlé, jamais un sprint à fond.'}
+              ? 'Le moment de voir ton chemin parcouru. Pars doucement, accélère seulement si tu te sens bien.'
+              : '« Vite » veut dire soutenu mais contrôlé. Jamais un sprint.'}
         </Muted>
         <View style={{ marginTop: 10 }}>
           <Bar theme={theme} ratio={(inBloc + 1) / blocSteps} />

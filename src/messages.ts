@@ -5,11 +5,11 @@ const RAPPELS = [
   { title: 'Ton corps te fait coucou 👋', body: 'Un mini du jour et la série continue.' },
   { title: 'Une pilule de sport ?', body: '10 pompes ou 30 s de planche, et c’est gagné pour aujourd’hui.' },
   { title: 'Défi surprise dispo 🎲', body: 'Ouvre pour voir ce que le hasard t’a réservé.' },
-  { title: 'XP à ramasser ✨', body: 'Le mini du jour t’attend, il est minuscule.' },
+  { title: 'Ton mini t’attend ✨', body: 'Il est vraiment petit. Promis.' },
 ];
 
 const RELANCES = [
-  { title: 'Dernier appel, sans pression', body: 'Si tu as 2 min, le mini est là. Sinon, un joker te couvre.' },
+  { title: 'Toujours partant ?', body: 'Si tu as 2 min, le mini t’attend. Sinon, un joker veille sur ta série.' },
   { title: 'Avant le dodo ? 🦉', body: '15 squats en pyjama, ça compte.' },
   { title: 'Même tout petit, ça compte', body: 'Un mini et tu dors avec ta série au chaud.' },
 ];
@@ -26,8 +26,8 @@ export const bravo = (type: 'mini' | 'muscu' | 'course' | 'natation', seed: numb
 
 /** Accueil : jamais culpabilisant, même après une pause. */
 export function accueil(gapDays: number, todayActive: boolean, seed: number): string {
-  if (todayActive) return pick(['Journée validée. Tout le reste est du bonus.', 'Déjà fait aujourd’hui, champion·ne.', 'Tu as bougé aujourd’hui ✓'], seed);
-  if (gapDays >= 4) return 'Content de te revoir ! On reprend tout doux, un mini suffit.';
-  if (gapDays >= 2) return 'Petite pause, ça arrive. Un mini et c’est reparti.';
-  return pick(['Un mini et la journée est gagnée.', 'Qu’est-ce que le hasard te propose aujourd’hui ?', 'Prêt·e pour 2 minutes ?'], seed);
+  if (todayActive) return pick(['Bien joué aujourd’hui.', 'Tu as bougé aujourd’hui. Ça compte.', 'C’est dans la boîte.'], seed);
+  if (gapDays >= 4) return 'Ça fait plaisir de te revoir. On reprend tout doux.';
+  if (gapDays >= 2) return 'Petite pause, ça arrive. On repart avec un mini ?';
+  return pick(['Un mini et la journée est gagnée.', 'Voyons ce que le hasard te propose.', '2 minutes, ça te dit ?'], seed);
 }

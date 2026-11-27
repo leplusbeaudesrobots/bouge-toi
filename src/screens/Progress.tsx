@@ -172,6 +172,7 @@ export function ProgressScreen({ theme, state, summary, today, onUpdate }: Props
         )}
       </Card>
 
+      {Object.values(zones).some((v) => (v ?? 0) > 0) && (
       <Card theme={theme}>
         <H theme={theme} size={18}>Zones travaillées (4 semaines)</H>
         <Muted theme={theme}>En nombre de séries. Si une barre est vide, la prochaine séance s’en occupe.</Muted>
@@ -187,6 +188,7 @@ export function ProgressScreen({ theme, state, summary, today, onUpdate }: Props
           </View>
         ))}
       </Card>
+      )}
 
       </>)}
 

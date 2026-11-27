@@ -51,7 +51,7 @@ export function ExerciseSheet({ theme, exerciseId, record, current, onClose, onC
               {ex.steps.map((s, i) => (
                 <View key={i} style={styles.li}>
                   <View style={[styles.num, { backgroundColor: theme.accent }]}>
-                    <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 12 }}>{i + 1}</Text>
+                    <Text style={{ color: theme.onAccent, fontWeight: '900', fontSize: 12 }}>{i + 1}</Text>
                   </View>
                   <Text style={[styles.p, { color: theme.ink, flex: 1 }]}>{s}</Text>
                 </View>

@@ -43,8 +43,8 @@ const TABS: { id: Tab; label: string; emoji: string }[] = [
 ];
 
 function Root() {
-  const theme = useTheme();
   const [state, setState] = useState<AppState>(EMPTY_STATE);
+  const theme = useTheme(state.settings.ambiance);
   const [loaded, setLoaded] = useState(false);
   const [today, setToday] = useState(dayKey());
   const [tab, setTab] = useState<Tab>('today');
@@ -166,7 +166,7 @@ function Root() {
                 <Text style={{ fontSize: 56 }}>{celebration.result.levelUp ? '🆙' : celebration.result.records.length ? '🏆' : '🎉'}</Text>
                 <Text style={[styles.celebrateTitle, { color: theme.ink }]}>{bravo(celebration.type, burst)}</Text>
                 <View style={[styles.xpPill, { backgroundColor: theme.lime }]}>
-                  <Text style={{ fontWeight: '900', fontSize: 22, color: '#1C1530' }}>+{celebration.result.xp} XP</Text>
+                  <Text style={{ fontWeight: '900', fontSize: 22, color: theme.onLime }}>+{celebration.result.xp} XP</Text>
                 </View>
                 {celebration.result.levelUp && (
                   <Line theme={theme} emoji="⬆️" text={`Niveau ${celebration.result.levelUp} : ${summary.level.title}`} strong />

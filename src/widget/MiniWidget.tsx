@@ -4,14 +4,18 @@ import { dayKey } from '../dates';
 import { computeSummary, miniOfDay } from '../logic';
 import { EXERCISES } from '../program';
 import type { AppState } from '../storage';
+import { ambianceFor } from '../theme';
 
 export const WIDGET_NAME = 'Mini';
+
+type Hex = `#${string}`;
 
 export interface MiniWidgetProps {
   done: boolean;
   streak: number;
   emoji: string;
   label: string;
+  colors: { bg: Hex; soft: Hex; btn: Hex; btnText: Hex; doneBg: Hex; doneSoft: Hex };
   width?: number;
   height?: number;
 }
@@ -27,18 +31,18 @@ export function widgetPropsFrom(state: AppState, size?: { width: number; height:
     streak: sum.streak.streak,
     emoji: pick.def.emoji,
     label: `${amount} ${ex.name.toLowerCase()}`,
+    colors: (() => {
+      const l = ambianceFor(state.settings.ambiance).light;
+      const d = ambianceFor(state.settings.ambiance).dark;
+      return { bg: l.accent, soft: l.accentSoft, btn: l.lime, btnText: l.onLime, doneBg: d.card, doneSoft: d.lime } as MiniWidgetProps['colors'];
+    })(),
     width: size?.width,
     height: size?.height,
   };
 }
 
-const C = {
-  todo: { bg: '#6C4BFF', soft: '#E7E0FF', btn: '#B8E62A', btnText: '#1C1530' },
-  done: { bg: '#1D1730', soft: '#C6F432', btn: '#2C2443', btnText: '#C6F432' },
-} as const;
-
-export function MiniWidget({ done, streak, emoji, label, width = 160, height = 160 }: MiniWidgetProps) {
-  const c = done ? C.done : C.todo;
+export function MiniWidget({ done, streak, emoji, label, colors, width = 160, height = 160 }: MiniWidgetProps) {
+  const c = done ? { bg: colors.doneBg, soft: colors.doneSoft, btn: colors.btn, btnText: colors.btnText } : colors;
   const small = width < 110 || height < 100;
   const box = { height: 'match_parent' as const, width: 'match_parent' as const, backgroundColor: c.bg, borderRadius: 24 };
   const streakText = streak > 0 ? `🔥 ${streak}` : '🎲';

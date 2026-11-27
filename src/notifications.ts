@@ -14,7 +14,7 @@ export async function setupNotifications(): Promise<void> {
       name: 'Rappel du mini',
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 120, 80, 120],
-      lightColor: '#6C4BFF',
+      lightColor: '#C9502A',
     });
   }
 }
@@ -60,7 +60,7 @@ export async function rescheduleAll(state: AppState): Promise<void> {
 async function schedule(id: string, title: string, body: string, date: Date) {
   await Notifications.scheduleNotificationAsync({
     identifier: id,
-    content: { title, body, color: '#6C4BFF' },
+    content: { title, body, color: '#C9502A' },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL_ID },
   });
 }

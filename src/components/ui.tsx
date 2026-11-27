@@ -27,7 +27,7 @@ export function Btn({
 }) {
   const scale = useRef(new Animated.Value(1)).current;
   const bg = kind === 'primary' ? theme.accent : kind === 'lime' ? theme.lime : 'transparent';
-  const fg = kind === 'primary' ? '#FFFFFF' : kind === 'lime' ? '#1C1530' : theme.accent;
+  const fg = kind === 'primary' ? theme.onAccent : kind === 'lime' ? theme.onLime : theme.accent;
   return (
     <Pressable
       accessibilityRole="button"
@@ -56,7 +56,7 @@ export function Chip({ theme, label, active, onPress }: { theme: Theme; label: s
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityState={{ selected: active }}>
       <View style={[styles.chip, { backgroundColor: active ? theme.accent : theme.accentSoft }]}>
-        <Text style={{ color: active ? '#FFFFFF' : theme.accent, fontWeight: '700', fontSize: 13 }}>{label}</Text>
+        <Text style={{ color: active ? theme.onAccent : theme.accent, fontWeight: '700', fontSize: 13 }}>{label}</Text>
       </View>
     </Pressable>
   );

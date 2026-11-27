@@ -44,6 +44,8 @@ export interface Settings {
   variants: Record<string, string>;
   /** poids de corps en kg (pour la cible de protéines) */
   bodyKg: number;
+  /** ambiance de couleurs choisie (vide = pas encore choisie) */
+  ambiance?: string;
 }
 
 export interface Draft {

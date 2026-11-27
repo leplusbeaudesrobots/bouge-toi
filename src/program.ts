@@ -770,8 +770,8 @@ const E = (minutes: number, light = false): RunStep => ({
   minutes,
   light,
   steps: light
-    ? [`${minutes} min très facile`, 'Sortie allégée volontairement : le corps se renforce pendant la récup']
-    : [`${minutes} min à une allure où tu peux parler en phrases complètes`, 'Essoufflé ? Ralentis, ou marche 1 min : c’est autorisé'],
+    ? [`${minutes} min très facile`, 'Plus courte exprès : c’est pendant la récupération que le corps se renforce']
+    : [`${minutes} min à une allure où tu peux parler en phrases complètes`, 'Trop essoufflé ? Ralentis ou marche 1 min, c’est permis'],
 });
 
 export const RUN_PLAN: RunBloc[] = [
@@ -779,13 +779,13 @@ export const RUN_PLAN: RunBloc[] = [
     name: 'Fondations', emoji: '🧱', goal: 'Habituer tendons et articulations, sans chercher la vitesse',
     steps: [
       E(30),
-      { kind: 'fun', name: 'Fartlek 6 × 1 min', emoji: '🎲', minutes: 33, steps: ['10 min facile', '6 × (1 min vite mais contrôlé + 2 min lent)', '5 min très tranquille'] },
+      { kind: 'fun', name: 'Jeu d’allures 6 × 1 min', emoji: '🎲', minutes: 33, steps: ['10 min facile', '6 × (1 min vite mais contrôlé + 2 min lent)', '5 min très tranquille'] },
       E(30),
-      { kind: 'fun', name: 'Lignes droites', emoji: '➡️', minutes: 32, steps: ['25 min facile', '6 × 20 s en accélérant progressivement, jamais à fond', 'Récup 40 s en marchant entre chaque'] },
+      { kind: 'fun', name: 'Accélérations courtes', emoji: '➡️', minutes: 32, steps: ['25 min facile', '6 × 20 s où tu accélères petit à petit, sans jamais sprinter', 'Récup 40 s en marchant entre chaque'] },
       E(33),
       { kind: 'fun', name: 'Côtes courtes', emoji: '⛰️', minutes: 30, steps: ['10 min facile jusqu’à une côte douce', '6 × 30 s en montée, buste droit, petits pas', 'Redescends en marchant, puis 10 min facile'] },
       E(25, true),
-      { kind: 'fun', name: 'Fartlek 8 × 1 min', emoji: '🎲', minutes: 36, steps: ['10 min facile', '8 × (1 min vite + 2 min lent)', '5 min tranquille'] },
+      { kind: 'fun', name: 'Jeu d’allures 8 × 1 min', emoji: '🎲', minutes: 36, steps: ['10 min facile', '8 × (1 min vite + 2 min lent)', '5 min tranquille'] },
     ],
   },
   {
@@ -794,9 +794,9 @@ export const RUN_PLAN: RunBloc[] = [
       E(35),
       { kind: 'fun', name: 'Course en 3 vitesses', emoji: '📈', minutes: 30, steps: ['10 min tranquille', '10 min un peu plus vite', '10 min à l’allure où parler devient difficile'] },
       E(35),
-      { kind: 'fun', name: 'Pyramide', emoji: '🔺', minutes: 33, steps: ['10 min facile', 'Vite 1, 2, 3, 2, 1 min, avec moitié de récup en trottinant', '8 min tranquille'] },
+      { kind: 'fun', name: 'Pyramide', emoji: '🔺', minutes: 33, steps: ['10 min facile', 'Vite pendant 1, puis 2, 3, 2 et 1 min. Entre chaque, trottine la moitié du temps', '8 min tranquille'] },
       E(38),
-      { kind: 'fun', name: 'Tempo 2 × 6 min', emoji: '🎵', minutes: 32, steps: ['10 min facile', '2 × 6 min « confortablement dur » (phrases courtes), 2 min trot entre', '8 min tranquille'] },
+      { kind: 'fun', name: 'Allure soutenue 2 × 6 min', emoji: '🎵', minutes: 32, steps: ['10 min facile', '2 × 6 min à une allure « dure mais tenable » : tu ne peux dire que des phrases courtes. 2 min de trot entre les deux', '8 min tranquille'] },
       E(28, true),
       { kind: 'chrono', name: 'Défi 5 km', emoji: '⏱️', minutes: 40, steps: ['10 min d’échauffement tranquille + 2 accélérations', '5 km au mieux, départ prudent les 2 premiers km', 'Marche 5 min'] },
       E(38),
@@ -807,11 +807,11 @@ export const RUN_PLAN: RunBloc[] = [
     steps: [
       { kind: 'fun', name: 'Fractionné 5 × 2 min', emoji: '🔥', minutes: 35, steps: ['12 min facile', '5 × 2 min vite, 2 min trot entre', '5 min tranquille'] },
       E(40),
-      { kind: 'fun', name: 'Tempo 2 × 8 min', emoji: '🎵', minutes: 36, steps: ['10 min facile', '2 × 8 min confortablement dur, 2 min trot', '6 min tranquille'] },
+      { kind: 'fun', name: 'Allure soutenue 2 × 8 min', emoji: '🎵', minutes: 36, steps: ['10 min facile', '2 × 8 min « dur mais tenable », 2 min de trot entre les deux', '6 min tranquille'] },
       E(42),
       { kind: 'fun', name: 'Côtes 8 × 30 s', emoji: '⛰️', minutes: 33, steps: ['12 min facile', '8 × 30 s en montée, retour en marchant', '8 min facile'] },
       E(30, true),
-      { kind: 'fun', name: 'Fartlek 10 × 1 min', emoji: '🎲', minutes: 42, steps: ['10 min facile', '10 × (1 min vite + 2 min lent)', '2 min tranquille'] },
+      { kind: 'fun', name: 'Jeu d’allures 10 × 1 min', emoji: '🎲', minutes: 42, steps: ['10 min facile', '10 × (1 min vite + 2 min lent)', '2 min tranquille'] },
       E(46),
       { kind: 'chrono', name: 'Défi 5 km', emoji: '⏱️', minutes: 40, steps: ['10 min d’échauffement + 2 accélérations', '5 km au mieux', 'Marche 5 min'] },
     ],

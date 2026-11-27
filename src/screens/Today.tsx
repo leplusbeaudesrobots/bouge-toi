@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NewActivity, Tab } from '../../App';
+import { AmbiancePicker } from '../components/AmbiancePicker';
 import { ExerciseSheet } from '../components/ExerciseSheet';
 import { Bar, Btn, Card, Muted, Stepper } from '../components/ui';
 import { addDays, daysBetween, formatLongDate, parseKey } from '../dates';
@@ -69,7 +70,7 @@ export function TodayScreen({ theme, state, summary, today, onAdd, onUpdate, onG
 
       <Pressable onPress={() => onGo('progress')} style={styles.levelRow} accessibilityRole="button" accessibilityLabel={`Niveau ${level.level}, ${level.title}`}>
         <View style={[styles.levelBadge, { backgroundColor: theme.accent }]}>
-          <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 15 }}>{level.level}</Text>
+          <Text style={{ color: theme.onAccent, fontWeight: '900', fontSize: 15 }}>{level.level}</Text>
         </View>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
@@ -139,6 +140,14 @@ export function TodayScreen({ theme, state, summary, today, onAdd, onUpdate, onG
         </Card>
       )}
 
+      {!state.settings.ambiance && (
+        <Card theme={theme}>
+          <Text style={{ color: theme.ink, fontWeight: '900', fontSize: 17 }}>Choisis tes couleurs</Text>
+          <Muted theme={theme}>Un tap pour essayer. Tu pourras changer quand tu veux dans les réglages.</Muted>
+          <AmbiancePicker theme={theme} value={state.settings.ambiance} onChange={(id) => onUpdate((s) => ({ ...s, settings: { ...s.settings, ambiance: id } }))} />
+        </Card>
+      )}
+
       <Card theme={theme}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ fontSize: 26 }}>🔥</Text>
@@ -200,7 +209,7 @@ export function TodayScreen({ theme, state, summary, today, onAdd, onUpdate, onG
         )}
       </Card>
 
-      <Text style={[styles.kicker, { color: theme.muted, marginTop: 4, marginBottom: 8 }]}>ENVIE D’UNE VRAIE SÉANCE ?</Text>
+      <Text style={[styles.kicker, { color: theme.muted, marginTop: 4, marginBottom: 8 }]}>ENVIE D’EN FAIRE PLUS ?</Text>
       <Card theme={theme} style={{ paddingVertical: 4 }}>
         <NextRow
           theme={theme}

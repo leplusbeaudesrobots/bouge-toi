@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { AmbiancePicker } from '../components/AmbiancePicker';
 import { Btn, H, Muted, Stepper } from '../components/ui';
 import { DEFAULT_SETTINGS, type AppState, type Settings } from '../storage';
 import { pinWidget } from '../widgetSync';
@@ -65,6 +66,9 @@ export function SettingsSheet({ theme, open, settings, onClose, onUpdate, state 
       <View style={[styles.sheet, { backgroundColor: theme.card }]}>
         <ScrollView>
           <H theme={theme} size={22}>Réglages</H>
+          <Text style={{ color: theme.ink, fontSize: 16, fontWeight: '700', marginTop: 14 }}>Couleurs</Text>
+          <AmbiancePicker theme={theme} value={settings.ambiance} onChange={(id) => set({ ambiance: id })} />
+          <View style={{ height: 8 }} />
           {row(
             'Rappel du soir',
             `${reminder.hour}h${String(reminder.minute).padStart(2, '0')}, seulement si tu n’as rien fait`,

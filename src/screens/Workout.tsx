@@ -272,7 +272,7 @@ function Running({
   const finish = () => {
     const sets = draft.sets.filter((s) => s.values.length);
     if (!sets.length) {
-      Alert.alert('Aucune série', 'Valide au moins une série avant de terminer. Même une seule, ça compte.');
+      Alert.alert('Aucune série', 'Valide au moins une série pour enregistrer la séance. Même une seule, ça compte.');
       return;
     }
     onUpdate((st) => ({ ...st, draft: null }));
@@ -280,7 +280,7 @@ function Running({
   };
 
   const abandon = () =>
-    Alert.alert('Abandonner la séance ?', 'Les séries validées seront perdues. Tu peux plutôt terminer maintenant : ça compte quand même.', [
+    Alert.alert('Abandonner la séance ?', 'Tes séries seront perdues. Tu peux plutôt terminer maintenant, et elles compteront.', [
       { text: 'Garder', style: 'cancel' },
       { text: 'Terminer quand même', onPress: finish },
       { text: 'Abandonner', style: 'destructive', onPress: () => onUpdate((st) => ({ ...st, draft: null })) },
@@ -470,7 +470,7 @@ function Running({
         <Btn theme={theme} label={allDone ? 'Terminer la séance 🎉' : 'Terminer maintenant'} kind={allDone ? 'lime' : 'ghost'} onPress={finish} />
         {!allDone && (
           <Muted theme={theme} style={{ textAlign: 'center', marginTop: 8 }}>
-            Fatigué ? Une demi-séance compte.
+            Plus d’énergie ? Termine ici, une demi-séance compte.
           </Muted>
         )}
         <Pressable onPress={abandon} style={{ alignSelf: 'center', marginTop: 16, padding: 8 }}>

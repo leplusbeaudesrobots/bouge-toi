@@ -11,7 +11,8 @@ App Android perso pour se remettre au sport sans culpabiliser. Dans la même fam
 | Course | Plan adaptatif en 26 étapes (3 blocs), échauffement, suivi sensation et douleur, conseils anti-blessure, courbes. Natation en veille avec la « pause eau » |
 | Progrès | Totaux, courbe par exercice, records, zones travaillées sur 4 semaines, collection de badges, historique (appui long pour supprimer) |
 | Widget | Mini du jour et série sur l'écran d'accueil, bouton « Fait ! » sans ouvrir l'appli |
-| Réglages | Rappel, objectif hebdo, haltères, kettlebell, pause eau, widget, sauvegarde et restauration |
+| Réglages | 4 ambiances de couleurs (Terre cuite, Lagon, Encre, Électrique), rappel, objectif hebdo, haltères, kettlebell, pause eau, widget, sauvegarde |
+| Corps | Cible de protéines selon ton poids, repères aliments, conseils dos |
 
 Rappel à 20h seulement si rien n'a été fait dans la journée, et une relance douce 1h30 plus tard.
 
@@ -20,7 +21,7 @@ Rappel à 20h seulement si rien n'a été fait dans la journée, et une relance 
 | Séance | Exercices (variante de départ) | Zones |
 |---|---|---|
 | A · Pousse & jambes | Squat goblet, pompes, soulevé de terre jambes tendues, développé épaules assis, montées sur pointes, planche | Haut (pousser), cuisses, fessiers, mollets, gainage |
-| B · Tirage & fessiers | Fente arrière, rowing un bras sur chaise, pont fessier une jambe, élévations latérales, curl, dead bug | Haut (tirer), cuisses, fessiers, gainage |
+| B · Tirage & fessiers | Fente arrière, rowing un bras sur chaise, pont fessier une jambe, Y-T-W allongé, curl, dead bug | Haut (tirer, posture), cuisses, fessiers, gainage |
 | C · Circuit qui pique | Squat bulgare, dips sur chaise, rowing penché, mountain climbers, gainage latéral (3 tours) | Tout le corps + cardio |
 
 - Chaque exercice a une fiche : muscles, mise en place, mouvement pas à pas, respiration, sensations, erreurs fréquentes, recherche vidéo YouTube.
